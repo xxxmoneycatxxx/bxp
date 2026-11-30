@@ -4,13 +4,16 @@
 #   [FAIL] index.html 加载了 data.js，且没有把数据数组又定义回自己体内（拆分后的契约）
 #   [FAIL] index.html 加载了 app.css / app.js，且没有内联 <style> 或内联应用 <script> 回归
 #   [FAIL] data.js 里每个顶层数组都导出到 window
-#   [FAIL] sw.js 的 SHELL 列表包含 data.js / app.css / app.js（否则 PWA 首屏离线时拿不全）
+#   [FAIL] sw.js 的 SHELL 列表包含 data.js / i18n.js / app.css / app.js（否则 PWA 首屏离线时拿不全）
+#   [FAIL] i18n.js 的 en / zh 键不对齐，或模板用了字典里不存在的键（会直接把键名渲染到页面上）
+#   [FAIL] data.js 里物品缺 zh: 中文条目名，或 zh 里没有汉字（说明是误填的英文）
 #   [FAIL] 每个 img: '...' 都能在 images/ 找到文件
 #   [FAIL] 物品 id 不重复
 #   [FAIL] 演化配方 req: [['A','B']] 里的每个原料 id 都真实存在（写错会导致静默无法演化）
 #   [FAIL] manifest.json 声明的图标文件不存在
 #   [WARN] images/ 里从未被引用的图片（孤儿资产）
 #   [WARN] chars: ['The Warrior'] 里引用了不存在的角色名
+#   [WARN] 两个物品共用同一个 zh 中文名
 #
 # 用法：powershell -NoProfile -File scripts\check-data.ps1 [-WebDir <path>]
 # 退出码：0 = 通过（可能含 WARN），1 = 有不一致
@@ -20,6 +23,7 @@ param([string]$WebDir = '')
 if (-not $WebDir) { $WebDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'www' }
 $index = Join-Path $WebDir 'index.html'
 $dataJs = Join-Path $WebDir 'data.js'
+$i18nJs = Join-Path $WebDir 'i18n.js'
 $swJs = Join-Path $WebDir 'sw.js'
 $imgDir = Join-Path $WebDir 'images'
 
@@ -28,9 +32,11 @@ if (-not (Test-Path $index) -or -not (Test-Path $imgDir)) {
     exit 1
 }
 
-$html = Get-Content $index -Raw
-$data = if (Test-Path $dataJs) { Get-Content $dataJs -Raw } else { '' }
-$sw = if (Test-Path $swJs) { Get-Content $swJs -Raw } else { '' }
+# www/ 下全是 UTF-8 无 BOM，PS 5.1 的 Get-Content 默认按 ANSI(GBK) 解码会弄坏非 ASCII，必须显式指定
+$html = Get-Content $index -Raw -Encoding UTF8
+$data = if (Test-Path $dataJs) { Get-Content $dataJs -Raw -Encoding UTF8 } else { '' }
+$i18n = if (Test-Path $i18nJs) { Get-Content $i18nJs -Raw -Encoding UTF8 } else { '' }
+$sw = if (Test-Path $swJs) { Get-Content $swJs -Raw -Encoding UTF8 } else { '' }
 $blob = $html + "`n" + $data          # 数据现在住在 data.js，查找要跨两个文件
 $files = (Get-ChildItem $imgDir -File).Name
 $fail = 0
@@ -80,12 +86,90 @@ if ($inlineScript.Count -gt 0) {
     Write-Host '[FAIL] index.html 里重新出现了内联 <script>（应用逻辑应只存在于 app.js）' -ForegroundColor Red
     $fail++
 }
-foreach ($sh in 'data.js', 'app.css', 'app.js') {
+foreach ($sh in 'data.js', 'i18n.js', 'app.css', 'app.js') {
     $shRe = [regex]::Escape($sh)
     if ($sw -and $sw -notmatch "SHELL\s*=\s*\[[^\]]*'${shRe}'") {
         Write-Host "[FAIL] sw.js 的 SHELL 列表缺 $sh，离线首屏会拿不全" -ForegroundColor Red
         $fail++
     }
+}
+
+# 0c) i18n 契约：UI 文案只能在 i18n.js，模板只能引用字典里存在的键
+if ($i18n -eq '') {
+    Write-Host '[FAIL] www/i18n.js 不存在（index.html 的 t() 依赖它）' -ForegroundColor Red
+    $fail++
+}
+if ($html -notmatch '<script src="i18n\.js"></script>') {
+    Write-Host '[FAIL] index.html 没有加载 i18n.js' -ForegroundColor Red
+    $fail++
+}
+# 仍硬编码在模板里的界面文字（只看 <body>，排除符号与作者署名；head 的 title 由 app.js 动态覆写）
+$appMarkup = if ($html -match '<body>') { $html.Substring($html.IndexOf('<body>')) } else { $html }
+$visible = [regex]::Matches(($appMarkup -replace '(?s)<script.*?</script>', ''), '(?<=>)([A-Za-z][A-Za-z .,&-]{3,})(?=<)')
+foreach ($v in $visible) {
+    $txt = $v.Groups[1].Value.Trim()
+    if ($txt -eq 'Emil007' -or $txt -match '^by ') { continue }
+    Write-Host "[FAIL] index.html 里硬编码了界面文字: '$txt'（应放进 i18n.js 的字典）" -ForegroundColor Red
+    $fail++
+}
+$localeKeys = @{}
+foreach ($loc in 'en', 'zh') {
+    $blk = [regex]::Match($i18n, "(?sm)\b${loc}\s*:\s*\{(.*?)^    \}")
+    if (-not $blk.Success) {
+        Write-Host "[FAIL] i18n.js 里找不到 $loc 字典块" -ForegroundColor Red
+        $fail++
+        continue
+    }
+    $localeKeys[$loc] = [regex]::Matches($blk.Groups[1].Value, "(?m)^\s+(\w+):") | ForEach-Object { $_.Groups[1].Value }
+}
+if ($localeKeys.ContainsKey('en') -and $localeKeys.ContainsKey('zh')) {
+    foreach ($k in ($localeKeys['en'] | Where-Object { $localeKeys['zh'] -notcontains $_ })) {
+        Write-Host "[FAIL] i18n.js 的 zh 缺键: $k" -ForegroundColor Red; $fail++
+    }
+    foreach ($k in ($localeKeys['zh'] | Where-Object { $localeKeys['en'] -notcontains $_ })) {
+        Write-Host "[FAIL] i18n.js 的 en 缺键: $k" -ForegroundColor Red; $fail++
+    }
+    # zh 必须是汉字，漏填会直接把中文模式变成英文。两类合法例外：
+    #   - 纯符号值（listSep 的 '、' 是标点，本来就不含汉字）——按 en 值是否含字母来判定“这是待译文案”
+    #   - langBtn 这类“按钮显示的是目标语言名”的键，zh 模式下就该显示 EN
+    $zhBad = @()
+    foreach ($k in $localeKeys['zh']) {
+        if ($k -eq 'langBtn') { continue }
+        $enV = [regex]::Match($i18n, "(?sm)\ben\s*:\s*\{.*?^\s+${k}\s*:\s*'((?:[^'\\]|\\.)*)'").Groups[1].Value
+        if ($enV -notmatch '[A-Za-z]') { continue }
+        $zv = [regex]::Match($i18n, "(?sm)\bzh\s*:\s*\{.*?^\s+${k}\s*:\s*'((?:[^'\\]|\\.)*)'").Groups[1].Value
+        if ($zv -notmatch '[\u4e00-\u9fff]') { $zhBad += $k }
+    }
+    foreach ($k in $zhBad) {
+        Write-Host "[FAIL] i18n.js 的 zh 键 $k 没有中文" -ForegroundColor Red; $fail++
+    }
+    # en / zh 值完全一致 → 疑似忘了翻（同上，langBtn 豁免）
+    foreach ($k in $localeKeys['en']) {
+        if ($k -eq 'langBtn') { continue }
+        $ev = [regex]::Match($i18n, "(?sm)\ben\s*:\s*\{.*?^\s+${k}\s*:\s*'((?:[^'\\]|\\.)*)'").Groups[1].Value
+        $zv = [regex]::Match($i18n, "(?sm)\bzh\s*:\s*\{.*?^\s+${k}\s*:\s*'((?:[^'\\]|\\.)*)'").Groups[1].Value
+        if ($ev -and $ev -eq $zv) {
+            Write-Host "[WARN] i18n.js 的键 $k 两种语言同值，疑似漏翻译: $ev" -ForegroundColor Yellow; $warn++
+        }
+    }
+}
+$allKeys = @{}
+foreach ($loc in $localeKeys.Keys) { foreach ($k in $localeKeys[$loc]) { $allKeys[$k] = $true } }
+$used = @()
+$used += [regex]::Matches($html, "\bt\('([^']+)'\)") | ForEach-Object { $_.Groups[1].Value }
+$appJs = Join-Path $WebDir 'app.js'
+if (Test-Path $appJs) {
+    $used += [regex]::Matches((Get-Content $appJs -Raw), "this\.t\('([^']+)'\)") | ForEach-Object { $_.Groups[1].Value }
+}
+foreach ($k in ($used | Sort-Object -Unique)) {
+    if (-not $allKeys.ContainsKey($k)) {
+        Write-Host "[FAIL] 模板/逻辑引用了字典里不存在的 i18n 键: $k" -ForegroundColor Red
+        $fail++
+    }
+}
+foreach ($k in ($localeKeys['en'] | Where-Object { $used -notcontains $_ })) {
+    Write-Host "[WARN] i18n.js 里的键没人用: $k" -ForegroundColor Yellow
+    $warn++
 }
 
 # 1) 图片引用 vs 磁盘文件
@@ -140,9 +224,39 @@ if (Test-Path $manifestPath) {
     }
 }
 
+# 6) 条目中文名：data.js 里每个物品必须带 zh，且值里得有汉字（角色/建筑/奖杯暂未翻译）
+$zhNames = @()
+$zhCount = 0
+foreach ($line in ($data -split "`n")) {
+    if ($line -notmatch "^\s*\{\s*id:\s*'([^']+)'") { continue }
+    $oid = $Matches[1]
+    if ($line -notmatch "desc:\s*") { continue }
+    if ($line -notmatch "zh:\s*'([^']*)'") {
+        Write-Host "[FAIL] 物品 $oid 缺少 zh 中文条目名" -ForegroundColor Red
+        $fail++
+        continue
+    }
+    $zv = $Matches[1]
+    if ($zv -notmatch '[\u4e00-\u9fff]') {
+        Write-Host "[FAIL] 物品 $oid 的 zh 不含汉字: '$zv'" -ForegroundColor Red
+        $fail++
+        continue
+    }
+    if ($zv -match "'") {
+        Write-Host "[FAIL] 物品 $oid 的 zh 含单引号，会撕碎 data.js 字符串" -ForegroundColor Red
+        $fail++
+    }
+    $zhCount++
+    $zhNames += $zv
+}
+foreach ($d in ($zhNames | Group-Object | Where-Object { $_.Count -gt 1 })) {
+    Write-Host "[WARN] 中文名重复: $($d.Name) x$($d.Count)" -ForegroundColor Yellow
+    $warn++
+}
+
 Write-Host ''
-Write-Host ('汇总: 引用图片 {0} / 磁盘 {1} / 物品 id {2} / index {3} 行 / data {4} 行 / FAIL {5} / WARN {6}' -f `
-        $refs.Count, $files.Count, $ids.Count, ($html -split "`n").Count, ($data -split "`n").Count, $fail, $warn)
+Write-Host ('汇总: 引用图片 {0} / 磁盘 {1} / 物品 id {2} / 中文名 {7} / i18n 键 {3} / index {4} 行 / data {5} 行 / FAIL {6} / WARN {8}' -f `
+        $refs.Count, $files.Count, $ids.Count, $localeKeys['en'].Count, ($html -split "`n").Count, ($data -split "`n").Count, $fail, $zhCount, $warn)
 if ($fail -gt 0) { Write-Host '校验未通过' -ForegroundColor Red; exit 1 }
 Write-Host '校验通过' -ForegroundColor Green
 exit 0

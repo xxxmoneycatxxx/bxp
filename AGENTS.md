@@ -18,12 +18,23 @@
 5. **游戏数据只写在 `www/data.js`**。`index.html` 里不得重新出现 `const baseBalls = [` 这类定义
    （`npm run check` 会拦）。同理，样式只在 `www/app.css`、应用逻辑只在 `www/app.js`，
    `index.html` 不得重现内联 `<style>` 或无 src 的内联 `<script>`（同样会被拦）。
+   界面文案只在 `www/i18n.js`，条目中文名只在 `www/data.js` 的 `zh` 字段——两边不能串门：
+   中文名属于游戏数据（本条前半句），文案属于界面（本条后半句）。
 6. **新增首屏静态文件要同时进 `sw.js` 的 `SHELL` 列表**，否则离线首屏拿不到它。
-7. 不用 shell 命令删文件；不未经要求 `git commit`。
+7. **i18n 只动显示层，不许动身份层**：物品的 `id` 是存档与分享链接的寻址键，加语言不得改它；
+   语言偏好另立 `bxp_lang` 键，**不得**塞进 `ballxpit_vue_v1` 那个存档 blob（否则又回到红线 4）。
+   渲染一律走 `nm()` / `nmFull()` / `ds()`（分别镜像原先的 `name||id`、`full||name||id`、`desc`），
+   模板里直接写 `item.name` 会绕过中文。目前只有物品名有中文，角色/建筑/奖杯与效果描述仍是英文。
+8. **从别的项目搬成段文本 / 素材前，先看清对方有没有许可证**。中文条目名词表参考自
+   `LayneHsu/ballxpit-query-tool`，该仓库**没有 LICENSE 文件**——官方物品名的短词直译独创性低，
+   README 里也已致谢，但致谢不等于拿到授权。再往里搬成段描述、图片或代码，先取得授权或等对方补许可。
+9. 不用 shell 命令删文件；不未经要求 `git commit`。
 
 ## 每次动手的流程
 
 - 动手前 / 提交前：`npm run check`（= `scripts/check-data.ps1`，CI 里 `deploy.yml` 也跑它）
+- 给 `check-data.ps1` 加新断言时，顺手做一次变异测试（改 `www/` 的副本而非本体）——
+  断言没拦住往往不是断言写错，而是变异根本没打上靶；用码点/字节探针确认目标串真的被改掉。
 - 改了 `www/` 里任何东西：递增 `www/sw.js` 的 `VERSION`，否则网页版老用户拿到旧壳
 - 要出包：push 后在 GitHub Actions 手动触发 **build-apk**（workflow_dispatch），从 artifact 下载；
   流程与排错对照见 README-APK.md 第 2 / 7 节
@@ -62,3 +73,11 @@
 - 规避：用 `--rerun`（单任务）或先 `gradlew --stop`；验证资源是否进包就直接查 APK 里的条目。
 - 出处：该教训已固化为 `build-apk.yml` 的 “Verify APK contents” 步骤（解压 APK grep `assets/public/*`，
   缺文件即红）；最初来自 `data.js` 进包验证那一轮。
+
+**6. PS 5.1 读数据文件也会 GBK 误解码（不止 .ps1 自身）**
+- 症状：`check-data.ps1` 报“i18n.js 的 en 键没有中文”之类，可文件里明明白白是对的；
+  被点名的值恰好全含 `✕` `—` `🔗` 这类非 ASCII。
+- 根因：`Get-Content -Raw` 不带 `-Encoding UTF8` 时按 ANSI(GBK) 解码，非 ASCII 全乱，正则断言随即误报。
+  这是踩坑 1 的同一根因换到了**读数据文件**这一侧；此前检查项全是纯 ASCII，所以一直没暴露。
+- 规避：读 `www/` 下的 .js / .html 一律显式 `-Encoding UTF8`（脚本自己存 BOM 不够，管不到被读的文件）。
+- 出处：`scripts/check-data.ps1` 顶部那几个 `Get-Content`；i18n 契约首次上线那轮。

@@ -188,6 +188,7 @@
         /* --- CHARACTERS MODAL --- */
         .btn-chars { background: #1a1a2a; color: #cbe0ff; border: 1px solid #345; }
         .btn-share { background: #0a2a1a; color: #aefcbd; border: 1px solid #263; }
+        .btn-lang { background: #201828; color: #e2cfff; border: 1px solid #436; }
         .btn-info { display: none; background: #1a1a20; color: #aaa; border: 1px solid #334; padding: 6px 8px; }
         .btn-info.active { background: #0a2a3a; color: #bdf; border-color: var(--accent-blue); box-shadow: 0 0 8px rgba(77, 179, 255, 0.4); }
         .modal-tabs { display: flex; gap: 6px; }

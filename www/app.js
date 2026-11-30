@@ -24,6 +24,7 @@
                 baseBalls, basePassives, evoBalls, evoPassives, characters, buildings, trophies,
                 showChars: false, modalTab: 'chars',
                 infoMode: false, sheetItem: null,
+                locale: detectLang(),
                 toasts: [], redoStack: [],
                 myWeapons: [null, null, null, null],
                 myPassives: [{data:null, locked:false}, {data:null, locked:false}, {data:null, locked:false}, {data:null, locked:false}],
@@ -38,6 +39,7 @@
         },
         mounted() {
             if (!this.loadFromHash()) this.loadState();
+            this.applyLocale();
             window.addEventListener('mousemove', this.updateMousePos);
             window.addEventListener('mouseup', this.onDragEnd);
             window.addEventListener('keydown', this.onKeyDown);
@@ -46,6 +48,9 @@
             window.removeEventListener('mousemove', this.updateMousePos);
             window.removeEventListener('mouseup', this.onDragEnd);
             window.removeEventListener('keydown', this.onKeyDown);
+        },
+        watch: {
+            locale() { this.applyLocale(); }
         },
         computed: {
             // Filter Left Selection: Balls
@@ -256,10 +261,41 @@
             }
         },
         methods: {
+            // --- i18n helpers (dictionary lives in i18n.js, item names in data.js) ---
+            t(key) {
+                const block = I18N[this.locale] || I18N.en;
+                return block[key] !== undefined ? block[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+            },
+            // nm = short label (chips, badges); nmFull = title label (tooltip / sheet).
+            // Keeping the two mirrors the pre-i18n English behaviour exactly.
+            nm(item) {
+                if (!item) return '';
+                if (this.locale === 'zh' && item.zh) return item.zh;
+                return item.name || item.id;
+            },
+            nmFull(item) {
+                if (!item) return '';
+                if (this.locale === 'zh' && item.zh) return item.zh;
+                return item.full || item.name || item.id;
+            },
+            // desc has no translations yet: falls through to the English text.
+            ds(item) {
+                if (!item) return '';
+                return (this.locale === 'zh' && item.descZh) ? item.descZh : item.desc;
+            },
+            toggleLang() {
+                this.locale = this.locale === 'zh' ? 'en' : 'zh';
+            },
+            applyLocale() {
+                document.documentElement.lang = this.locale === 'zh' ? 'zh-CN' : 'en';
+                document.title = this.t('docTitle');
+                storeLang(this.locale);
+            },
             matchesQuery(item, q) {
                 if (item.id.toLowerCase().includes(q)) return true;
                 if (item.name && item.name.toLowerCase().includes(q)) return true;
                 if (item.full && item.full.toLowerCase().includes(q)) return true;
+                if (item.zh && item.zh.includes(q)) return true;
                 if (item.desc && item.desc.toLowerCase().includes(q)) return true;
                 if (item.fx && item.fx.some(t => t.toLowerCase().includes(q))) return true;
                 if (item.req && item.req.flat().some(r => r.toLowerCase().includes(q))) return true;
@@ -467,7 +503,7 @@
                 this.saveState();
             },
             resetAll() {
-                if(confirm("Reset run?")) {
+                if(confirm(this.t('confirmReset'))) {
                     this.hoveredItem = null;
                     this.pushHistory();
                     this.myWeapons = Array(this.maxSlotsW).fill(null);
@@ -512,11 +548,11 @@
                 });
                 const encoded = btoa(unescape(encodeURIComponent(payload))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
                 const url = SHARE_BASE_URL + '#b=' + encoded;
-                const done = () => this.toast('🔗 Build link copied!');
+                const done = () => this.toast(this.t('toastCopied'));
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url).then(done, () => { prompt('Copy this link:', url); });
+                    navigator.clipboard.writeText(url).then(done, () => { prompt(this.t('promptCopy'), url); });
                 } else {
-                    prompt('Copy this link:', url);
+                    prompt(this.t('promptCopy'), url);
                 }
             },
             loadFromHash() {
@@ -531,7 +567,7 @@
                     if (Array.isArray(d.p)) this.myPassives = d.p;
                     if (Array.isArray(d.t)) this.targetedIds = d.t;
                     history.replaceState(null, '', location.pathname + location.search);
-                    this.toast('📥 Build loaded from link');
+                    this.toast(this.t('toastLoaded'));
                     this.saveState();
                     return true;
                 } catch(e) { return false; }

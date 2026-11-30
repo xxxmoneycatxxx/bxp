@@ -19,10 +19,10 @@
 
     <div id="tooltip" v-if="hoveredItem" :style="{ top: ttY + 'px', left: ttX + 'px' }">
         <div v-if="hoveredItem.fused">
-            <div class="tt-header" style="color:var(--accent-purple); border-color:var(--accent-purple);">FUSED ITEM</div>
+            <div class="tt-header" style="color:var(--accent-purple); border-color:var(--accent-purple);">{{ t('fusedItem') }}</div>
             <div class="tt-desc">
-                {{ findItem(hoveredItem.parts[0]).name || hoveredItem.parts[0] }} + 
-                {{ findItem(hoveredItem.parts[1]).name || hoveredItem.parts[1] }}
+                {{ nm(findItem(hoveredItem.parts[0])) }} + 
+                {{ nm(findItem(hoveredItem.parts[1])) }}
             </div>
             <div class="tt-ing-row">
                 <img :src="'images/' + findItem(hoveredItem.parts[0]).img">
@@ -31,25 +31,25 @@
         </div>
         <div v-else>
             <div class="tt-header">
-                {{ hoveredItem.full || hoveredItem.name || hoveredItem.id }}
+                {{ nmFull(hoveredItem) }}
             </div>
             <div v-if="hoveredItem.fx && hoveredItem.fx.length" class="tt-tags">
-                <span v-for="t in hoveredItem.fx" :key="t" class="tt-tag">{{ t }}</span>
+                <span v-for="tag in hoveredItem.fx" :key="tag" class="tt-tag">{{ tag }}</span>
             </div>
-            <div class="tt-desc">{{ hoveredItem.desc }}</div>
+            <div class="tt-desc">{{ ds(hoveredItem) }}</div>
             <div v-if="hoveredItem.unlock" class="tt-meta">🔒 {{ hoveredItem.unlock }}</div>
             <div v-if="hoveredItem.note" class="tt-meta">📋 {{ hoveredItem.note }}</div>
-            <div v-if="hoveredItem.chars && hoveredItem.chars.length" class="tt-meta">👤 {{ hoveredItem.chars.join(', ') }}</div>
+            <div v-if="hoveredItem.chars && hoveredItem.chars.length" class="tt-meta">👤 {{ hoveredItem.chars.join(t('listSep')) }}</div>
             <div v-if="hoveredItem.req" style="margin-top: 8px;">
                 <div v-for="(recipe, idx) in hoveredItem.req" :key="idx" class="tt-ing-row" style="margin-top:4px; padding-top:4px; border:none;">
-                     <span v-if="idx > 0" style="color:#555; font-size:0.7rem; margin-right:5px;">OR</span>
+                     <span v-if="idx > 0" style="color:#555; font-size:0.7rem; margin-right:5px;">{{ t('or') }}</span>
                      <img v-for="rId in recipe" :src="'images/' + findItem(rId).img">
                 </div>
             </div>
             <div v-if="usedIn(hoveredItem.id).length" class="tt-uses">
-                <span class="tt-uses-label">{{ hoveredItem.req ? 'Evolves further into' : 'Builds into' }}</span>
+                <span class="tt-uses-label">{{ hoveredItem.req ? t('evolvesInto') : t('buildsInto') }}</span>
                 <div class="tt-uses-row">
-                    <img v-for="u in usedIn(hoveredItem.id).slice(0, 10)" :key="u.id" :src="'images/' + u.img" :title="u.name || u.id">
+                    <img v-for="u in usedIn(hoveredItem.id).slice(0, 10)" :key="u.id" :src="'images/' + u.img" :title="nm(u)">
                     <span v-if="usedIn(hoveredItem.id).length > 10" style="color:#666; font-size:0.7rem;">+{{ usedIn(hoveredItem.id).length - 10 }}</span>
                 </div>
             </div>
@@ -57,18 +57,19 @@
     </div>
 
     <header>
-        <h1>Ball x Pit Evos<span class="credit"> by Emil007</span></h1>
+        <h1>{{ t('h1') }}<span class="credit"> by Emil007</span></h1>
         <div class="search-wrapper">
             <span class="search-icon">🔍</span>
-            <input type="text" class="search-input" v-model="searchQuery" placeholder="Search balls, passives...">
+            <input type="text" class="search-input" v-model="searchQuery" :placeholder="t('searchPh')">
         </div>
         <div class="header-controls">
-            <button class="btn-info" :class="{active: infoMode}" @click="infoMode = !infoMode" title="Info mode: tap any item to read about it">ℹ️</button>
-            <button class="btn-chars" @click="showChars = true">Game Info</button>
-            <button class="btn-share" @click="shareBuild" title="Copy a link to this build">Share</button>
-            <button class="btn-undo" :disabled="historyStack.length === 0" @click="undo">Undo</button>
-            <button class="btn-undo" :disabled="redoStack.length === 0" @click="redo">Redo</button>
-            <button class="btn-reset" @click="resetAll">Reset</button>
+            <button class="btn-info" :class="{active: infoMode}" @click="infoMode = !infoMode" :title="t('infoTip')">ℹ️</button>
+            <button class="btn-chars" @click="showChars = true">{{ t('gameInfo') }}</button>
+            <button class="btn-share" @click="shareBuild" :title="t('shareTip')">{{ t('share') }}</button>
+            <button class="btn-lang" @click="toggleLang">{{ t('langBtn') }}</button>
+            <button class="btn-undo" :disabled="historyStack.length === 0" @click="undo">{{ t('undo') }}</button>
+            <button class="btn-undo" :disabled="redoStack.length === 0" @click="redo">{{ t('redo') }}</button>
+            <button class="btn-reset" @click="resetAll">{{ t('reset') }}</button>
         </div>
     </header>
 
@@ -77,10 +78,10 @@
             <div class="modal-box">
                 <div class="modal-head">
                     <div class="modal-tabs">
-                        <button class="tab-btn" :class="{active: modalTab === 'chars'}" @click="modalTab = 'chars'">Characters</button>
-                        <button class="tab-btn" :class="{active: modalTab === 'builds'}" @click="modalTab = 'builds'">Buildings</button>
+                        <button class="tab-btn" :class="{active: modalTab === 'chars'}" @click="modalTab = 'chars'">{{ t('tabChars') }}</button>
+                        <button class="tab-btn" :class="{active: modalTab === 'builds'}" @click="modalTab = 'builds'">{{ t('tabBuilds') }}</button>
                     </div>
-                    <button class="btn-undo" @click="showChars = false">✕ Close</button>
+                    <button class="btn-undo" @click="showChars = false">{{ t('close') }}</button>
                 </div>
                 <div v-if="modalTab === 'chars'" class="char-grid">
                     <div v-for="c in characters" :key="c.name" class="char-card">
@@ -89,34 +90,34 @@
                             <div class="char-name">{{ c.name }}</div>
                             <div class="char-ability">{{ c.ability }}</div>
                             <div class="char-unlock">🔒 {{ c.unlock }}</div>
-                            <div v-if="c.ball" class="char-ball" @click="addItem('ball', c.ball); showChars = false" title="Add starting ball to inventory">
+                            <div v-if="c.ball" class="char-ball" @click="addItem('ball', c.ball); showChars = false" :title="t('addBallTip')">
                                 <img :src="'images/' + findItem(c.ball).img">
-                                <span>{{ findItem(c.ball).name || c.ball }}</span>
-                                <span class="char-ball-add">+ ADD</span>
+                                <span>{{ nm(findItem(c.ball)) }}</span>
+                                <span class="char-ball-add">{{ t('add') }}</span>
                             </div>
                             <div v-else class="char-ball" style="cursor:default; opacity:0.6;">
-                                <span>No starting ball</span>
+                                <span>{{ t('noStartBall') }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div v-else class="char-grid">
-                    <div class="build-note">Buildings that affect your balls, passives and battles. Build them in your base — resource &amp; harvest buildings are not listed here.</div>
+                    <div class="build-note">{{ t('buildNote') }}</div>
                     <div v-for="b in buildings" :key="b.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + b.img" loading="lazy">
                         <div class="char-info">
                             <div class="char-name">{{ b.name }}</div>
-                            <div class="char-ability">{{ b.desc }}</div>
-                            <div class="char-unlock">📜 Blueprint: {{ b.loc }}</div>
+                            <div class="char-ability">{{ ds(b) }}</div>
+                            <div class="char-unlock">📜 {{ t('blueprint') }}: {{ b.loc }}</div>
                         </div>
                     </div>
-                    <div class="build-note">Trophies — permanent bonuses that grow with each character you finish a stage with.</div>
+                    <div class="build-note">{{ t('trophyNote') }}</div>
                     <div v-for="b in trophies" :key="b.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + b.img" loading="lazy">
                         <div class="char-info">
                             <div class="char-name">{{ b.name }}</div>
-                            <div class="char-ability">{{ b.desc }}</div>
-                            <div class="char-unlock">📜 Blueprint: {{ b.loc }}</div>
+                            <div class="char-ability">{{ ds(b) }}</div>
+                            <div class="char-unlock">📜 {{ t('blueprint') }}: {{ b.loc }}</div>
                         </div>
                     </div>
                 </div>
@@ -128,24 +129,24 @@
         <div v-if="sheetItem" class="sheet-overlay" @click.self="sheetItem = null">
             <div class="sheet-box">
                 <div class="tt-header" style="display:flex; justify-content:space-between; align-items:center;">
-                    <span>{{ sheetItem.full || sheetItem.name || sheetItem.id }}</span>
+                    <span>{{ nmFull(sheetItem) }}</span>
                     <button class="btn-undo" @click="sheetItem = null">✕</button>
                 </div>
                 <div v-if="sheetItem.fx && sheetItem.fx.length" class="tt-tags">
-                    <span v-for="t in sheetItem.fx" :key="t" class="tt-tag">{{ t }}</span>
+                    <span v-for="tag in sheetItem.fx" :key="tag" class="tt-tag">{{ tag }}</span>
                 </div>
-                <div class="tt-desc">{{ sheetItem.desc }}</div>
+                <div class="tt-desc">{{ ds(sheetItem) }}</div>
                 <div v-if="sheetItem.unlock" class="tt-meta">🔒 {{ sheetItem.unlock }}</div>
                 <div v-if="sheetItem.note" class="tt-meta">📋 {{ sheetItem.note }}</div>
-                <div v-if="sheetItem.chars && sheetItem.chars.length" class="tt-meta">👤 {{ sheetItem.chars.join(', ') }}</div>
+                <div v-if="sheetItem.chars && sheetItem.chars.length" class="tt-meta">👤 {{ sheetItem.chars.join(t('listSep')) }}</div>
                 <div v-if="sheetItem.req" style="margin-top: 8px;">
                     <div v-for="(recipe, idx) in sheetItem.req" :key="idx" class="tt-ing-row" style="margin-top:4px; padding-top:4px; border:none;">
-                         <span v-if="idx > 0" style="color:#555; font-size:0.7rem; margin-right:5px;">OR</span>
+                         <span v-if="idx > 0" style="color:#555; font-size:0.7rem; margin-right:5px;">{{ t('or') }}</span>
                          <img v-for="rId in recipe" :src="'images/' + findItem(rId).img">
                     </div>
                 </div>
                 <div v-if="usedIn(sheetItem.id).length" class="tt-uses">
-                    <span class="tt-uses-label">{{ sheetItem.req ? 'Evolves further into' : 'Builds into' }}</span>
+                    <span class="tt-uses-label">{{ sheetItem.req ? t('evolvesInto') : t('buildsInto') }}</span>
                     <div class="tt-uses-row">
                         <img v-for="u in usedIn(sheetItem.id).slice(0, 12)" :key="u.id" :src="'images/' + u.img">
                     </div>
@@ -163,7 +164,7 @@
     <div class="main-container">
         <div class="col-select">
             <div class="select-section">
-                <div class="section-header">Base Balls</div>
+                <div class="section-header">{{ t('secBaseBalls') }}</div>
                 <div class="grid-scroll">
                     <div class="grid-selector">
                         <div v-for="item in filteredBalls" :key="item.id" 
@@ -178,7 +179,7 @@
                 </div>
             </div>
             <div class="select-section">
-                <div class="section-header">Base Passives</div>
+                <div class="section-header">{{ t('secBasePassives') }}</div>
                 <div class="grid-scroll">
                     <div class="grid-selector">
                         <div v-for="item in filteredPassives" :key="item.id" 
@@ -197,7 +198,7 @@
         <div class="col-inv">
             <div class="inv-group">
                 <div class="inv-header">
-                    <div class="inv-label">Weapons</div>
+                    <div class="inv-label">{{ t('colWeapons') }}</div>
                     <button class="btn-slot" :disabled="maxSlotsW <= 1" @click="bumpSlots('ball', -1)">−</button>
                     <span class="inv-count">{{ maxSlotsW }}</span>
                     <button class="btn-slot" :disabled="maxSlotsW >= 10" @click="bumpSlots('ball', 1)">+</button>
@@ -236,7 +237,7 @@
 
             <div class="inv-group">
                 <div class="inv-header">
-                    <div class="inv-label">Passives</div>
+                    <div class="inv-label">{{ t('colPassives') }}</div>
                     <button class="btn-slot" :disabled="maxSlotsP <= 0" @click="bumpSlots('passive', -1)">−</button>
                     <span class="inv-count">{{ maxSlotsP }}</span>
                     <button class="btn-slot" :disabled="maxSlotsP >= 8" @click="bumpSlots('passive', 1)">+</button>
@@ -279,10 +280,10 @@
             <div class="result-area">
                 <div v-if="sortedSuggestions.length === 0" class="empty-hint">
                     <div class="empty-hint-icon">⚗️</div>
-                    <div><strong>No evolutions yet.</strong></div>
-                    <div>Click balls &amp; passives on the left to fill your inventory —<br>
-                    possible evolutions appear here automatically.</div>
-                    <div style="margin-top:8px; color:#555;">Tip: click an icon in the library below to <span style="color:var(--accent-blue);">target</span> an evolution and see exactly what you still need.</div>
+                    <div><strong>{{ t('emptyTitle') }}</strong></div>
+                    <div>{{ t('emptyLine1') }}<br>
+                    {{ t('emptyLine2') }}</div>
+                    <div style="margin-top:8px; color:#555;">{{ t('emptyTipA') }} <span style="color:var(--accent-blue);">{{ t('emptyTipWord') }}</span> {{ t('emptyTipB') }}</div>
                 </div>
                 <transition-group name="list" tag="div">
                     <div v-for="s in sortedSuggestions" :key="s.evo.id" 
@@ -299,36 +300,36 @@
                             <div class="evo-details">
                                 <div class="evo-name">
                                     <span v-if="s.conflict" style="color:var(--warning); margin-right:5px;">⚠️</span>
-                                    {{ s.evo.name || s.evo.id }}
-                                    <div v-if="s.target" class="status-badge badge-target">Target</div>
+                                    {{ nm(s.evo) }}
+                                    <div v-if="s.target" class="status-badge badge-target">{{ t('badgeTarget') }}</div>
                                 </div>
                                 <div class="evo-reqs">
                                     <div v-for="(recipe, rIdx) in s.displayRecipes" :key="rIdx" class="req-row">
-                                        <div v-if="rIdx > 0" class="req-or">OR</div>
+                                        <div v-if="rIdx > 0" class="req-or">{{ t('or') }}</div>
                                         <div v-for="part in recipe.parts" :key="part"
                                              class="req-chip" 
                                              :class="isInInventory(part) ? 'ok' : 'miss'"
                                              @click.stop="addItem(getType(part), part)">
                                             <img :src="'images/' + findItem(part).img">
-                                            <span>{{ findItem(part).name || part }}</span>
+                                            <span>{{ nm(findItem(part)) }}</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="btn-group">
-                                <button v-if="s.target" class="untarget-btn" @click.stop="toggleTarget(s.evo.id)">UNTARGET</button>
-                                <button v-else class="target-btn" @click.stop="toggleTarget(s.evo.id)">TARGET</button>
-                                <button v-if="s.ready" class="action-btn" @click.stop="evolve(s)">Evolve</button>
+                                <button v-if="s.target" class="untarget-btn" @click.stop="toggleTarget(s.evo.id)">{{ t('btnUntarget') }}</button>
+                                <button v-else class="target-btn" @click.stop="toggleTarget(s.evo.id)">{{ t('btnTarget') }}</button>
+                                <button v-if="s.ready" class="action-btn" @click.stop="evolve(s)">{{ t('btnEvolve') }}</button>
                             </div>
                         </div>
                         
                         <div v-if="s.conflictIds && s.conflictIds.length" class="conflict-note">
-                            ⚠ <strong>{{ s.conflictIds.join(', ') }}</strong> in your inventory {{ s.conflictIds.length > 1 ? 'are' : 'is' }} already reserved by another target — you need an extra copy.
+                            ⚠ <strong>{{ s.conflictIds.join(t('listSep')) }}</strong> {{ t('conflictA') }} {{ s.conflictIds.length > 1 ? t('conflictBpl') : t('conflictBsg') }}
                         </div>
 
                         <div v-if="s.subRecipes && s.subRecipes.length > 0" class="sub-recipe-box">
                             <div v-for="sub in s.subRecipes" :key="sub.id" class="sub-row">
-                                <span style="margin-left:4px;">Need for <strong>{{findItem(sub.id).name || sub.id}}</strong>:</span>
+                                <span style="margin-left:4px;">{{ t('needFor') }} <strong>{{ nm(findItem(sub.id)) }}</strong>{{ t('needForEnd') }}</span>
                                 <div v-for="ing in sub.req" :key="ing"
                                      class="req-chip sub" 
                                      :class="isInInventory(ing) ? 'ok' : 'miss'"
@@ -336,7 +337,7 @@
                                      @mouseenter.stop="setHover(findItem(ing))"
                                      @mouseleave.stop="setHover(s.evo)">
                                     <img :src="'images/' + findItem(ing).img">
-                                    <span>{{ findItem(ing).name || ing }}</span>
+                                    <span>{{ nm(findItem(ing)) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -346,7 +347,7 @@
             </div>
 
             <div class="target-library">
-                <div class="lib-header">Evolution Targets Library</div>
+                <div class="lib-header">{{ t('libTitle') }}</div>
                 <div class="lib-scroll">
                     
                     <div class="lib-group-vertical">
@@ -379,7 +380,8 @@
     </div>
 </div>
 
-<!-- Game data (balls / passives / characters / buildings / trophies) lives in data.js -->
+<!-- Game data (balls / passives / characters / buildings / trophies) lives in data.js, UI text in i18n.js -->
+<script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
