@@ -11,3 +11,7 @@ android/
 
 # Build logs
 *.log
+
+# Agent handbook lives only in the maintainer's workspace; everything a stranger
+# needs is in README.md / README-APK.md, stated self-contained.
+AGENTS.md

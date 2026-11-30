@@ -24,9 +24,10 @@ bxp/
 └── package.json            # 依赖仅 Capacitor 三件套；scripts 仅剩 check
 ```
 
-- 为什么 CI 出包：AGENTS 踩坑台账里 JDK 21 硬下限、transform 目录被杀软/DLP 锁死、
-  Maven 镜像这三类本机 Windows 坑，在 GitHub ubuntu runner 上全部不存在
-  （runner 自带 JDK/Android SDK，直连 `dl.google.com` 通畅）。
+- 为什么 CI 出包：本机 Windows 上那三类坑——Capacitor 8 写死 `JavaVersion.VERSION_21` 的 JDK
+  硬下限、杀软/透明加密 DLP 的 minifilter 驱动锁住 Gradle transform 临时目录（`AccessDeniedException`）、
+  `dl.google.com` 直连超时需要 Maven 镜像——在 GitHub ubuntu runner 上全部不存在
+  （runner 自带 JDK 与 Android SDK，直连 `dl.google.com` 通畅）。
 - 为什么 `android/` 不入库：它是纯生成物（`npx cap add android` 一条命令还原），
   入库的 42 个壳文件里真正的手改只有镜像 4 行和 `versionName`，CI 里已用
   `sed` 步骤固化，没有留在仓库里的必要。本机时代的工程文件已归档到仓库外
@@ -52,7 +53,8 @@ bxp/
 4. `sed` 把 `versionName` 盖成 `package.json` 的 `version`（Gradle 不会自动读 package.json）；
 5. `./gradlew assembleDebug --no-daemon`；
 6. **产物校验**：解压 APK，`grep` 确认 `assets/public/` 里有 `index.html` / `app.css` / `app.js` / `data.js`，
-   缺任何一个直接红——不信任"BUILD SUCCESSFUL"本身（AGENTS 踩坑 5）。
+   缺任何一个直接红。判据只信产物不信日志：任务全 up-to-date 时 `BUILD SUCCESSFUL` 会秒回，
+   而你的改动其实根本没执行。
 
 ## 4. 装机后的离线验证清单
 
