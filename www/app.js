@@ -1,7 +1,7 @@
     // --- CONFIG ---
     // Share links always point at the hosted web version, so a link copied from
     // the packaged app (whose own origin is the local WebView) still opens for others.
-    const SHARE_BASE_URL = 'https://emil007.github.io/bxp/';
+    const SHARE_BASE_URL = 'https://xxxmoneycatxxx.github.io/bxp/';
 
     // Fallback: any missing icon renders as a generated initials tile instead of a broken image
     document.addEventListener('error', (e) => {
