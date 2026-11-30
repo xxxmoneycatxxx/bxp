@@ -6,6 +6,8 @@ Full Disclosure: shit is completly vibe-coded, i'm ashamed, surpised and happy a
 
 ### 🚀 **Use the Tool:** [https://emil007.github.io/bxp/](https://emil007.github.io/bxp/)
 
+Prefer an installable offline app instead of the browser? The web assets live in `www/` and are packaged into a fully offline Android APK by a GitHub Actions workflow (`build-apk`) — see [README-APK.md](README-APK.md). Working on the repo itself? Read [AGENTS.md](AGENTS.md) first (constraints, gotchas, and the `npm run check` gate).
+
 ## Features
 * **Complete Database:** Every ball and every passive in the game, synced with the wiki through the **Naturalist Update** — including the Flesh & Time balls, all the newest evolutions (Armageddon, Drill, Elemental, Flesh Mound, Lightning Bug, Mosquito Kingdom, Offspring, Petrify, Tumor, Zombie and more) and passives (Platinum Dumbbell, Ardent Tire, Inglorious Hammer, Remote Detonator, Windweaver…).
 * **Flexible Slots:** Ball slots go up to 10 and passive slots down to 0 — so The Ballbearer and The Hoary Hoarder runs can be tracked too.
