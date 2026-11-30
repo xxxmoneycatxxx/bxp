@@ -41,6 +41,14 @@ jobs:
       - name: Generate android project from capacitor template
         run: npx cap add android
 
+      - name: Generate Android launcher icons from the web icon
+        run: |
+          mkdir -p .ci-assets
+          cp www/images/Sun.png .ci-assets/icon.png
+          npx capacitor-assets generate --android --assetPath .ci-assets \
+            --iconBackgroundColor '#0a0a0c' --iconBackgroundColorDark '#0a0a0c' \
+            --splashBackgroundColor '#0a0a0c' --splashBackgroundColorDark '#0a0a0c'
+
       - name: Sync web assets + stamp version from package.json
         run: |
           npx cap sync android

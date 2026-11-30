@@ -21,7 +21,7 @@ bxp/
 │   ├── deploy.yml          # Pages 发布：check-data 守门 → 上传 www/
 │   └── build-apk.yml       # APK 出包：workflow_dispatch 手动触发（见第 2 节）
 ├── capacitor.config.json   # appId / appName / webDir 的唯一来源（见第 8 节），.json 而非 .ts 免 typescript
-└── package.json            # 依赖仅 Capacitor 三件套；scripts 仅剩 check
+└── package.json            # Capacitor 三件套 + Android 图标生成器；scripts 仅剩 check
 ```
 
 - 为什么 CI 出包：本机 Windows 上那三类坑——Capacitor 8 写死 `JavaVersion.VERSION_21` 的 JDK
@@ -49,7 +49,7 @@ bxp/
 
 1. `setup-node 22` + `setup-java temurin 21`（Capacitor 8 写死 `JavaVersion.VERSION_21`，17 编不动）；
 2. `sdkmanager "platforms;android-36" "build-tools;35.0.0"`（对齐 `cap add` 生成工程的 `variables.gradle`：compileSdk/targetSdk=36、minSdk=24）；
-3. `npm ci` → `npx cap add android` → `npx cap sync android`（`www/` 整体复制进 `assets/public/`）；
+3. `npm ci` → `npx cap add android` → 用 `www/images/Sun.png` 生成 Android 启动图标 → `npx cap sync android`（`www/` 整体复制进 `assets/public/`）；
 4. `sed` 把 `versionName` 盖成 `package.json` 的 `version`（Gradle 不会自动读 package.json）；
 5. `./gradlew assembleDebug --no-daemon`；
 6. **产物校验**：解压 APK，`grep` 确认 `assets/public/` 里有 `index.html` / `app.css` / `app.js` / `data.js`，
@@ -66,8 +66,9 @@ bxp/
 
 * **存档不互通**：APK 是独立 origin，网页版 `localStorage` 带不过来，卸载 APK 也会清空。
 * **没有自动更新**：同步 wiki 新数据后要重新走一遍 CI 出包并手动分发。
-* **应用图标**：APK 图标不走 `manifest.json`；要换可接 `npx @capacitor/assets generate --android`
-  （素材可用 `www/images/Sun.png`），需在工作流里加对应步骤。
+* **应用图标**：APK 图标不走 `manifest.json`；CI 在 `npx cap add android` 后运行
+  `npx capacitor-assets generate --android`，素材直接复制自 `www/images/Sun.png`，
+  因此与 Web 的 manifest / Apple touch icon 同源，背景色统一为 `#0a0a0c`。
 * **返回键**：默认直接退出，不做页面回退；要接管需加 `@capacitor/app` 依赖并监听 `backButton`。
 * **版权提示**：图标素材属 BALL x PIT 开发方（fan content / fair use）；分发安装包比托管网页观感风险更高。
 
@@ -95,6 +96,7 @@ debug 包带 debug 证书，不能上商店。正式化需要：本机或 CI 生
 | 产品版本 | `package.json` 的 `version` | CI 出包时自动盖进 `versionName`；`versionCode` 只增不减，走 workflow 输入 |
 | 缓存版本 | `www/sw.js` 的 `VERSION` | PWA 缓存 key，与产品版本无关，值不写进文档；改 `www/` 任何静态文件必须递增 |
 | appId / 应用名 | `capacitor.config.json` | `cap add` / `cap sync` 生成到 android 工程，改配置即改产物 |
+| APK 应用图标 | `www/images/Sun.png` | CI 通过 `@capacitor/assets` 生成 Android 图标，不维护第二份图标源 |
 | 底色 | `capacitor.config.json` `backgroundColor` + `www/manifest.json` `theme_color` | 两处独立，不会自动同步 |
 | 分享链接 base | `www/app.js` 顶部 `SHARE_BASE_URL` | 全仓仅此一处；换域名只改它 |
 | 游戏数据 | `www/data.js` 的 7 个数组 | `index.html` 不得再定义同名数组，也不得去掉 `<script src="data.js">` |
