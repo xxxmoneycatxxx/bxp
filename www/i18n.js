@@ -1,6 +1,6 @@
 /* Ball x Pit Evolution Helper -- UI text layer.
    Interface chrome only. Game content names and descriptions live in data.js as
-   optional `zh` / `*Zh` fields, never here; effect tag labels live in the locale
+   `zh` / `*Zh` fields, never here; effect tag labels live in the locale
    blocks below. English fields and ids remain the stable source of truth.
    Rules: every key must exist in every locale block (scripts/check-data.ps1 asserts it),
    keys are read through app.js's t(), and after editing this file bump VERSION in sw.js. */

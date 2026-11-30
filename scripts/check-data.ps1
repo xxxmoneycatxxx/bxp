@@ -252,8 +252,9 @@ foreach ($line in ($data -split "`n")) {
     $zhCount++
     $zhNames += $zv
 
-    # 角色/建筑/奖杯的整块内容已翻译，不能只翻名称。
+    # 所有条目的描述都必须翻译；角色/建筑/奖杯的其他元数据也不能漏。
     $requiredZh = @()
+    if ($line -match "^\s*\{\s*id:") { $requiredZh += 'descZh' }
     if ($line -match "\bloc:\s*") { $requiredZh += 'descZh' }
     if ($line -match "\bability:\s*") { $requiredZh += 'abilityZh' }
     if ($line -match "\bloc:\s*") { $requiredZh += 'locZh' }
