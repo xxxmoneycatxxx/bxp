@@ -19,7 +19,7 @@ Prefer an installable offline app instead of the browser? The web assets live in
 * **Game Info Panel:** Characters (with one-click starting-ball add) and all battle-relevant buildings & trophies, with unlock locations.
 * **Rich Tooltips:** Status-effect tags, unlock conditions, starter characters, and "builds into" previews. On mobile, toggle ℹ️ info mode and tap any item to read about it.
 * **Installable & Offline:** Works as a PWA — add it to your phone's home screen and use it as a second screen while playing, even offline.
-* **中文界面:** The 中文 / EN button in the header switches every label, and item names come with 中文 entries too. It follows your browser language by default and remembers what you pick. Effect descriptions are still English for now — only names and UI are translated.
+* **中文界面:** The 中文 / EN button in the header switches every label, item name and effect description. It follows your browser language by default and remembers what you pick. Most but not all descriptions are translated — anything we couldn't prove number-for-number equivalent stays in English.
 * **Various Surprises:** Stuff I built in but forgot to list.
 
 ---
@@ -28,7 +28,7 @@ Prefer an installable offline app instead of the browser? The web assets live in
 
 * **Game:** BALL x PIT is created by **Kenny Sun** and published by **Devolver Digital**. All game content, names, and artwork belong to them.
 * **Data & images:** Item descriptions, recipes, and icons are sourced from the community-maintained [BALL x PIT Wiki](https://ballxpit.wiki.gg) (ballxpit.wiki.gg) — huge thanks to its editors for keeping the data current.
-* **Chinese item names:** the 中文 entries lean on the vocabulary table from [LayneHsu/ballxpit-query-tool](https://github.com/LayneHsu/ballxpit-query-tool), another fan-made Ball x PIT helper — thanks for the groundwork.
+* **Chinese item names:** the 中文 entries lean on the vocabulary table from [LayneHsu/ballxpit-query-tool](https://github.com/LayneHsu/ballxpit-query-tool), another fan-made Ball x PIT helper — thanks for the groundwork. We only took the strings whose numbers could be matched one-for-one against our own data (and hand-checked the ones where the Chinese sentence reorders them).
 * This tool is an unofficial fan project. It is not affiliated with or endorsed by Kenny Sun, Devolver Digital, or wiki.gg.
 
 ## Legal / Disclaimer

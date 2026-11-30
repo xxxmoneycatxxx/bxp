@@ -278,7 +278,8 @@
                 if (this.locale === 'zh' && item.zh) return item.zh;
                 return item.full || item.name || item.id;
             },
-            // desc has no translations yet: falls through to the English text.
+            // Only the items whose Chinese text was proven number-equivalent carry
+            // a descZh; everything else falls through to the English description.
             ds(item) {
                 if (!item) return '';
                 return (this.locale === 'zh' && item.descZh) ? item.descZh : item.desc;

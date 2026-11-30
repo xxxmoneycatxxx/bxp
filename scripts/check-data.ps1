@@ -7,6 +7,7 @@
 #   [FAIL] sw.js 的 SHELL 列表包含 data.js / i18n.js / app.css / app.js（否则 PWA 首屏离线时拿不全）
 #   [FAIL] i18n.js 的 en / zh 键不对齐，或模板用了字典里不存在的键（会直接把键名渲染到页面上）
 #   [FAIL] data.js 里物品缺 zh: 中文条目名，或 zh 里没有汉字（说明是误填的英文）
+#   [FAIL] descZh 里的数字与同物品 desc 对不上（中英文数值一旦错行就是静默的假攻略）
 #   [FAIL] 每个 img: '...' 都能在 images/ 找到文件
 #   [FAIL] 物品 id 不重复
 #   [FAIL] 演化配方 req: [['A','B']] 里的每个原料 id 都真实存在（写错会导致静默无法演化）
@@ -41,6 +42,7 @@ $blob = $html + "`n" + $data          # 数据现在住在 data.js，查找要�
 $files = (Get-ChildItem $imgDir -File).Name
 $fail = 0
 $warn = 0
+$zhDescCount = 0
 $names = 'baseBalls', 'evoBalls', 'basePassives', 'evoPassives', 'characters', 'buildings', 'trophies'
 
 # 0) 拆分后的跨文件契约
@@ -254,9 +256,32 @@ foreach ($d in ($zhNames | Group-Object | Where-Object { $_.Count -gt 1 })) {
     $warn++
 }
 
+# 7) descZh 数值契约：中文描述只能是英文描述的翻译，不能改数字
+#    按多重集比（中文常把“造成 X 伤害、持续 Y 秒”语序调换），所以能拦填错值，
+#    拦不了两个同位类型互换——那一类必须人工抽查（上游 effectCn 自己就把 Soul Reaver 写反过）
+foreach ($line in ($data -split "`n")) {
+    if ($line -notmatch "id:\s*'([^']+)'") { continue }
+    $oid = $Matches[1]
+    if ($line -notmatch "descZh:\s*'([^']*)'") { continue }
+    $zv = $Matches[1]
+    if ($zv -notmatch '[\u4e00-\u9fff]') { Write-Host "[FAIL] 物品 $oid 的 descZh 不含汉字" -ForegroundColor Red; $fail++ }
+    if ($zv -match '[{}]') { Write-Host "[FAIL] 物品 $oid 的 descZh 残留占位符" -ForegroundColor Red; $fail++ }
+    # desc 一律双引号、排在 descZh 之后，且 req 里没有数字，所以取 desc: 以后的部分即可
+    $di = $line.IndexOf('desc:')
+    if ($di -lt 0) { Write-Host "[FAIL] 物品 $oid 有 descZh 却没有 desc" -ForegroundColor Red; $fail++; continue }
+    $dtail = $line.Substring($di + 5)
+    $dn = (([regex]::Matches($dtail, '\d+(?:\.\d+)?') | ForEach-Object { $_.Value }) | Sort-Object) -join ','
+    $zn = (([regex]::Matches($zv, '\d+(?:\.\d+)?') | ForEach-Object { $_.Value }) | Sort-Object) -join ','
+    if ($dn -ne $zn) {
+        Write-Host "[FAIL] 物品 $oid 的 descZh 数字与 desc 不一致: desc[$dn] vs zh[$zn]" -ForegroundColor Red
+        $fail++
+    }
+    $zhDescCount++
+}
+
 Write-Host ''
-Write-Host ('汇总: 引用图片 {0} / 磁盘 {1} / 物品 id {2} / 中文名 {7} / i18n 键 {3} / index {4} 行 / data {5} 行 / FAIL {6} / WARN {8}' -f `
-        $refs.Count, $files.Count, $ids.Count, $localeKeys['en'].Count, ($html -split "`n").Count, ($data -split "`n").Count, $fail, $zhCount, $warn)
+Write-Host ('汇总: 引用图片 {0} / 磁盘 {1} / 物品 id {2} / 中文名 {7} / 中文描述 {9} / i18n 键 {3} / index {4} 行 / data {5} 行 / FAIL {6} / WARN {8}' -f `
+        $refs.Count, $files.Count, $ids.Count, $localeKeys['en'].Count, ($html -split "`n").Count, ($data -split "`n").Count, $fail, $zhCount, $warn, $zhDescCount)
 if ($fail -gt 0) { Write-Host '校验未通过' -ForegroundColor Red; exit 1 }
 Write-Host '校验通过' -ForegroundColor Green
 exit 0
