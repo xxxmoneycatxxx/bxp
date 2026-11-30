@@ -1,0 +1,13 @@
+# Dependency artifacts
+node_modules/
+
+# android/ is generated at build time by the build-apk workflow (GitHub Actions)
+# and is NOT tracked. If you regenerate it locally to experiment, keep it out of git.
+android/
+
+# Release keystore — never commit this
+*.keystore
+*.jks
+
+# Build logs
+*.log

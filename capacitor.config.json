@@ -1,0 +1,13 @@
+{
+    "appId": "com.emil007.bxp",
+    "appName": "BxP Evos",
+    "webDir": "www",
+    "backgroundColor": "#0a0a0c",
+    "android": {
+        "allowBackup": true,
+        "webContentsDebuggingEnabled": false
+    },
+    "server": {
+        "androidScheme": "https"
+    }
+}

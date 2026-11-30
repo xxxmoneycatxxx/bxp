@@ -1,0 +1,16 @@
+{
+    "name": "bxp-evolution-helper",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Capacitor packaging for the Ball x Pit Evolution Helper (fully offline Android APK, built in CI).",
+    "scripts": {
+        "check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-data.ps1"
+    },
+    "dependencies": {
+        "@capacitor/android": "^8.6.3",
+        "@capacitor/core": "^8.6.3"
+    },
+    "devDependencies": {
+        "@capacitor/cli": "^8.6.3"
+    }
+}

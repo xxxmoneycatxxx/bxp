@@ -1,0 +1,68 @@
+name: build-apk
+
+# 出包已迁到 CI：runner 直连 dl.google.com，不需要镜像补丁，
+# 也不存在本机的 JDK / transform 锁目录问题（见 README-APK.md）。
+# android/ 不入库，由本工作流每次 `npx cap add android` 现场生成。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'versionCode（0 = 沿用模板默认 1；商店升级需递增）'
+        required: false
+        default: '0'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android SDK components
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Install npm deps
+        run: npm ci
+
+      - name: Generate android project from capacitor template
+        run: npx cap add android
+
+      - name: Sync web assets + stamp version from package.json
+        run: |
+          npx cap sync android
+          VER=$(node -p "require('./package.json').version")
+          sed -i "s/versionName \".*\"/versionName \"$VER\"/" android/app/build.gradle
+          VC="${{ github.event.inputs.version_code }}"
+          if [ "$VC" != "0" ] && [ -n "$VC" ]; then
+            sed -i "s/versionCode .*/versionCode $VC/" android/app/build.gradle
+          fi
+
+      - name: Assemble debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      # 只信产物不信日志：列一下确认 assets/public 里三层拆分文件都在
+      - name: Verify APK contents
+        run: |
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk > apk-list.txt
+          grep -E 'assets/public/(index\.html|app\.css|app\.js|data\.js)' apk-list.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bxp-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
