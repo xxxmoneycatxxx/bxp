@@ -284,6 +284,29 @@
                 if (!item) return '';
                 return (this.locale === 'zh' && item.descZh) ? item.descZh : item.desc;
             },
+            // Localized metadata uses the same optional *Zh fallback as item names.
+            localized(item, field) {
+                if (!item) return '';
+                return (this.locale === 'zh' && item[field + 'Zh']) ? item[field + 'Zh'] : (item[field] || '');
+            },
+            unlockName(item) {
+                const text = this.localized(item, 'unlock');
+                const clear = this.locale === 'zh' && text.match(/^Clear (The .+)$/);
+                if (!clear) return text;
+                const stages = I18N.zh.stages;
+                return this.t('clearStage') + (stages[clear[1]] || clear[1]);
+            },
+            effectName(tag) {
+                const effects = I18N[this.locale]?.effects || {};
+                return effects[tag] || tag;
+            },
+            characterName(name) {
+                if (this.locale !== 'zh') return name;
+                return characters.find(c => c.name === name)?.zh || name;
+            },
+            characterNames(item) {
+                return (item?.chars || []).map(name => this.characterName(name)).join(this.t('listSep'));
+            },
             toggleLang() {
                 this.locale = this.locale === 'zh' ? 'en' : 'zh';
             },

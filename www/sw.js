@@ -2,7 +2,7 @@
    Icons never change once shipped: cache-first.
    App shell (index.html etc.): network-first so updates arrive immediately,
    with the cache as an offline fallback. */
-const VERSION = 'bxp-v9';
+const VERSION = 'bxp-v10';
 const SHELL = ['.', 'index.html', 'data.js', 'i18n.js', 'app.css', 'app.js', 'vue.global.prod.js', 'manifest.json', 'favicon.ico'];
 
 self.addEventListener('install', (e) => {

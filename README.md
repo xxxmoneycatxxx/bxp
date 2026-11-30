@@ -19,7 +19,7 @@ Prefer an installable offline app instead of the browser? The web assets live in
 * **Game Info Panel:** Characters (with one-click starting-ball add) and all battle-relevant buildings & trophies, with unlock locations.
 * **Rich Tooltips:** Status-effect tags, unlock conditions, starter characters, and "builds into" previews. On mobile, toggle ℹ️ info mode and tap any item to read about it.
 * **Installable & Offline:** Works as a PWA — add it to your phone's home screen and use it as a second screen while playing, even offline.
-* **中文界面:** The 中文 / EN button in the header switches every label, item name and effect description. It follows your browser language by default and remembers what you pick. Most but not all descriptions are translated — anything we couldn't prove number-for-number equivalent stays in English.
+* **中文界面:** The 中文 / EN button in the header switches every label, item name, character, building, trophy, effect tag and unlock location. It follows your browser language by default and remembers what you pick. Most but not all ball / passive descriptions are translated — anything we couldn't prove number-for-number equivalent stays in English.
 * **Various Surprises:** Stuff I built in but forgot to list.
 
 ---

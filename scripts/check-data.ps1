@@ -6,8 +6,9 @@
 #   [FAIL] data.js 里每个顶层数组都导出到 window
 #   [FAIL] sw.js 的 SHELL 列表包含 data.js / i18n.js / app.css / app.js（否则 PWA 首屏离线时拿不全）
 #   [FAIL] i18n.js 的 en / zh 键不对齐，或模板用了字典里不存在的键（会直接把键名渲染到页面上）
-#   [FAIL] data.js 里物品缺 zh: 中文条目名，或 zh 里没有汉字（说明是误填的英文）
-#   [FAIL] descZh 里的数字与同物品 desc 对不上（中英文数值一旦错行就是静默的假攻略）
+#   [FAIL] data.js 里物品/角色/建筑/奖杯缺 zh 中文条目名，或 zh 里没有汉字
+#   [FAIL] descZh / abilityZh 里的数字与英文字段对不上（数值错行就是静默的假攻略）
+#   [FAIL] 效果标签或关卡名没有中英文字典，或 note / 非关卡解锁条件缺中文
 #   [FAIL] 每个 img: '...' 都能在 images/ 找到文件
 #   [FAIL] 物品 id 不重复
 #   [FAIL] 演化配方 req: [['A','B']] 里的每个原料 id 都真实存在（写错会导致静默无法演化）
@@ -169,7 +170,7 @@ foreach ($k in ($used | Sort-Object -Unique)) {
         $fail++
     }
 }
-foreach ($k in ($localeKeys['en'] | Where-Object { $used -notcontains $_ })) {
+foreach ($k in ($localeKeys['en'] | Where-Object { $used -notcontains $_ -and $_ -notin @('effects', 'stages') })) {
     Write-Host "[WARN] i18n.js 里的键没人用: $k" -ForegroundColor Yellow
     $warn++
 }
@@ -226,57 +227,108 @@ if (Test-Path $manifestPath) {
     }
 }
 
-# 6) 条目中文名：data.js 里每个物品必须带 zh，且值里得有汉字（角色/建筑/奖杯暂未翻译）
+# 6) 条目中文名：所有数据条目必须带 zh，且值里得有汉字
 $zhNames = @()
 $zhCount = 0
 foreach ($line in ($data -split "`n")) {
-    if ($line -notmatch "^\s*\{\s*id:\s*'([^']+)'") { continue }
-    $oid = $Matches[1]
-    if ($line -notmatch "desc:\s*") { continue }
+    $entryMatch = [regex]::Match($line, "^\s*\{\s*(?:id|name):\s*(?:`"([^`"]+)`"|'([^']+)')")
+    $entry = if ($entryMatch.Groups[1].Success) { $entryMatch.Groups[1].Value } else { $entryMatch.Groups[2].Value }
+    if (-not $entry) { continue }
     if ($line -notmatch "zh:\s*'([^']*)'") {
-        Write-Host "[FAIL] 物品 $oid 缺少 zh 中文条目名" -ForegroundColor Red
+        Write-Host "[FAIL] 条目 $entry 缺少 zh 中文条目名" -ForegroundColor Red
         $fail++
         continue
     }
     $zv = $Matches[1]
     if ($zv -notmatch '[\u4e00-\u9fff]') {
-        Write-Host "[FAIL] 物品 $oid 的 zh 不含汉字: '$zv'" -ForegroundColor Red
+        Write-Host "[FAIL] 条目 $entry 的 zh 不含汉字: '$zv'" -ForegroundColor Red
         $fail++
         continue
     }
     if ($zv -match "'") {
-        Write-Host "[FAIL] 物品 $oid 的 zh 含单引号，会撕碎 data.js 字符串" -ForegroundColor Red
+        Write-Host "[FAIL] 条目 $entry 的 zh 含单引号，会撕碎 data.js 字符串" -ForegroundColor Red
         $fail++
     }
     $zhCount++
     $zhNames += $zv
+
+    # 角色/建筑/奖杯的整块内容已翻译，不能只翻名称。
+    $requiredZh = @()
+    if ($line -match "\bloc:\s*") { $requiredZh += 'descZh' }
+    if ($line -match "\bability:\s*") { $requiredZh += 'abilityZh' }
+    if ($line -match "\bloc:\s*") { $requiredZh += 'locZh' }
+    if ($line -match "\bnote:\s*") { $requiredZh += 'noteZh' }
+    if ($line -match "\bunlock:\s*'Unlock condition") { $requiredZh += 'unlockZh' }
+    foreach ($field in $requiredZh) {
+        if ($line -notmatch "\b${field}:\s*'([^']+)'" -or $Matches[1] -notmatch '[\u4e00-\u9fff]') {
+            Write-Host "[FAIL] 条目 $entry 缺少含汉字的 $field" -ForegroundColor Red
+            $fail++
+        }
+    }
 }
 foreach ($d in ($zhNames | Group-Object | Where-Object { $_.Count -gt 1 })) {
     Write-Host "[WARN] 中文名重复: $($d.Name) x$($d.Count)" -ForegroundColor Yellow
     $warn++
 }
 
-# 7) descZh 数值契约：中文描述只能是英文描述的翻译，不能改数字
+# 7) 译文数值契约：中文只能是英文的翻译，不能改数字
 #    按多重集比（中文常把“造成 X 伤害、持续 Y 秒”语序调换），所以能拦填错值，
 #    拦不了两个同位类型互换——那一类必须人工抽查（上游 effectCn 自己就把 Soul Reaver 写反过）
 foreach ($line in ($data -split "`n")) {
-    if ($line -notmatch "id:\s*'([^']+)'") { continue }
-    $oid = $Matches[1]
-    if ($line -notmatch "descZh:\s*'([^']*)'") { continue }
-    $zv = $Matches[1]
-    if ($zv -notmatch '[\u4e00-\u9fff]') { Write-Host "[FAIL] 物品 $oid 的 descZh 不含汉字" -ForegroundColor Red; $fail++ }
-    if ($zv -match '[{}]') { Write-Host "[FAIL] 物品 $oid 的 descZh 残留占位符" -ForegroundColor Red; $fail++ }
-    # desc 一律双引号、排在 descZh 之后，且 req 里没有数字，所以取 desc: 以后的部分即可
-    $di = $line.IndexOf('desc:')
-    if ($di -lt 0) { Write-Host "[FAIL] 物品 $oid 有 descZh 却没有 desc" -ForegroundColor Red; $fail++; continue }
-    $dtail = $line.Substring($di + 5)
-    $dn = (([regex]::Matches($dtail, '\d+(?:\.\d+)?') | ForEach-Object { $_.Value }) | Sort-Object) -join ','
-    $zn = (([regex]::Matches($zv, '\d+(?:\.\d+)?') | ForEach-Object { $_.Value }) | Sort-Object) -join ','
-    if ($dn -ne $zn) {
-        Write-Host "[FAIL] 物品 $oid 的 descZh 数字与 desc 不一致: desc[$dn] vs zh[$zn]" -ForegroundColor Red
-        $fail++
+    $entryMatch = [regex]::Match($line, "^\s*\{\s*(?:id|name):\s*(?:`"([^`"]+)`"|'([^']+)')")
+    $entry = if ($entryMatch.Groups[1].Success) { $entryMatch.Groups[1].Value } else { $entryMatch.Groups[2].Value }
+    if (-not $entry) { continue }
+    foreach ($pair in @(@('desc', 'descZh'), @('ability', 'abilityZh'))) {
+        $enField, $zhField = $pair
+        if ($line -notmatch "${zhField}:\s*'([^']*)'") { continue }
+        $zv = $Matches[1]
+        if ($zv -notmatch '[\u4e00-\u9fff]') { Write-Host "[FAIL] 条目 $entry 的 $zhField 不含汉字" -ForegroundColor Red; $fail++ }
+        if ($zv -match '[{}]') { Write-Host "[FAIL] 条目 $entry 的 $zhField 残留占位符" -ForegroundColor Red; $fail++ }
+        $enMatch = [regex]::Match($line, "$($enField):\s*(?:`"([^`"]*)`"|'([^']*)')")
+        if (-not $enMatch.Success) { Write-Host "[FAIL] 条目 $entry 有 $zhField 却没有 $enField" -ForegroundColor Red; $fail++; continue }
+        $ev = if ($enMatch.Groups[1].Success) { $enMatch.Groups[1].Value } else { $enMatch.Groups[2].Value }
+        $dn = (([regex]::Matches($ev, '\d+(?:\.\d+)?') | ForEach-Object { $_.Value }) | Sort-Object) -join ','
+        $zn = (([regex]::Matches($zv, '\d+(?:\.\d+)?') | ForEach-Object { $_.Value }) | Sort-Object) -join ','
+        if ($dn -ne $zn) {
+            Write-Host "[FAIL] 条目 $entry 的 $zhField 数字与 $enField 不一致: en[$dn] vs zh[$zn]" -ForegroundColor Red
+            $fail++
+        }
+        if ($enField -eq 'desc') { $zhDescCount++ }
     }
-    $zhDescCount++
+}
+
+# 8) 效果标签与关卡名的字典覆盖：新增数据时必须同步翻译
+$effects = @{}
+$stages = @{}
+foreach ($loc in 'en', 'zh') {
+    $blk = [regex]::Match($i18n, "(?sm)\b${loc}\s*:\s*\{(.*?)^    \}").Groups[1].Value
+    $effects[$loc] = @{}
+    $stages[$loc] = @{}
+    foreach ($map in @('effects', 'stages')) {
+        $body = [regex]::Match($blk, "(?s)\b$map\s*:\s*\{([^}]*)\}").Groups[1].Value
+        foreach ($mm in [regex]::Matches($body, "'([^']+)'\s*:\s*'([^']*)'")) {
+            if ($map -eq 'effects') { $effects[$loc][$mm.Groups[1].Value] = $mm.Groups[2].Value }
+            else { $stages[$loc][$mm.Groups[1].Value] = $mm.Groups[2].Value }
+        }
+    }
+}
+$fxValues = [regex]::Matches($data, "\bfx:\s*\[([^\]]*)\]") | ForEach-Object {
+    [regex]::Matches($_.Groups[1].Value, "'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
+} | Sort-Object -Unique
+foreach ($fx in $fxValues) {
+    foreach ($loc in 'en', 'zh') {
+        if (-not $effects[$loc].ContainsKey($fx)) { Write-Host "[FAIL] i18n.js 的 $loc effects 缺标签: $fx" -ForegroundColor Red; $fail++ }
+    }
+    if ($effects['zh'][$fx] -notmatch '[\u4e00-\u9fff]') { Write-Host "[FAIL] 效果标签 $fx 没有中文" -ForegroundColor Red; $fail++ }
+}
+$stageValues = @()
+$stageValues += [regex]::Matches($data, "\bloc:\s*'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
+$stageValues += [regex]::Matches($data, "\bunlock:\s*'Clear (The [^']+)'") | ForEach-Object { $_.Groups[1].Value }
+foreach ($stage in ($stageValues | Sort-Object -Unique)) {
+    foreach ($loc in 'en', 'zh') {
+        if (-not $stages[$loc].ContainsKey($stage)) { Write-Host "[FAIL] i18n.js 的 $loc stages 缺关卡: $stage" -ForegroundColor Red; $fail++ }
+    }
+    if ($stages['zh'][$stage] -notmatch '[\u4e00-\u9fff]') { Write-Host "[FAIL] 关卡 $stage 没有中文" -ForegroundColor Red; $fail++ }
 }
 
 Write-Host ''

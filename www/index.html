@@ -34,12 +34,12 @@
                 {{ nmFull(hoveredItem) }}
             </div>
             <div v-if="hoveredItem.fx && hoveredItem.fx.length" class="tt-tags">
-                <span v-for="tag in hoveredItem.fx" :key="tag" class="tt-tag">{{ tag }}</span>
+                <span v-for="tag in hoveredItem.fx" :key="tag" class="tt-tag">{{ effectName(tag) }}</span>
             </div>
             <div class="tt-desc">{{ ds(hoveredItem) }}</div>
-            <div v-if="hoveredItem.unlock" class="tt-meta">🔒 {{ hoveredItem.unlock }}</div>
-            <div v-if="hoveredItem.note" class="tt-meta">📋 {{ hoveredItem.note }}</div>
-            <div v-if="hoveredItem.chars && hoveredItem.chars.length" class="tt-meta">👤 {{ hoveredItem.chars.join(t('listSep')) }}</div>
+            <div v-if="hoveredItem.unlock" class="tt-meta">🔒 {{ unlockName(hoveredItem) }}</div>
+            <div v-if="hoveredItem.note" class="tt-meta">📋 {{ localized(hoveredItem, 'note') }}</div>
+            <div v-if="hoveredItem.chars && hoveredItem.chars.length" class="tt-meta">👤 {{ characterNames(hoveredItem) }}</div>
             <div v-if="hoveredItem.req" style="margin-top: 8px;">
                 <div v-for="(recipe, idx) in hoveredItem.req" :key="idx" class="tt-ing-row" style="margin-top:4px; padding-top:4px; border:none;">
                      <span v-if="idx > 0" style="color:#555; font-size:0.7rem; margin-right:5px;">{{ t('or') }}</span>
@@ -87,9 +87,9 @@
                     <div v-for="c in characters" :key="c.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + c.img" loading="lazy">
                         <div class="char-info">
-                            <div class="char-name">{{ c.name }}</div>
-                            <div class="char-ability">{{ c.ability }}</div>
-                            <div class="char-unlock">🔒 {{ c.unlock }}</div>
+                            <div class="char-name">{{ nm(c) }}</div>
+                            <div class="char-ability">{{ localized(c, 'ability') }}</div>
+                            <div class="char-unlock">🔒 {{ unlockName(c) }}</div>
                             <div v-if="c.ball" class="char-ball" @click="addItem('ball', c.ball); showChars = false" :title="t('addBallTip')">
                                 <img :src="'images/' + findItem(c.ball).img">
                                 <span>{{ nm(findItem(c.ball)) }}</span>
@@ -106,18 +106,18 @@
                     <div v-for="b in buildings" :key="b.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + b.img" loading="lazy">
                         <div class="char-info">
-                            <div class="char-name">{{ b.name }}</div>
+                            <div class="char-name">{{ nm(b) }}</div>
                             <div class="char-ability">{{ ds(b) }}</div>
-                            <div class="char-unlock">📜 {{ t('blueprint') }}: {{ b.loc }}</div>
+                            <div class="char-unlock">📜 {{ t('blueprint') }}: {{ localized(b, 'loc') }}</div>
                         </div>
                     </div>
                     <div class="build-note">{{ t('trophyNote') }}</div>
                     <div v-for="b in trophies" :key="b.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + b.img" loading="lazy">
                         <div class="char-info">
-                            <div class="char-name">{{ b.name }}</div>
+                            <div class="char-name">{{ nm(b) }}</div>
                             <div class="char-ability">{{ ds(b) }}</div>
-                            <div class="char-unlock">📜 {{ t('blueprint') }}: {{ b.loc }}</div>
+                            <div class="char-unlock">📜 {{ t('blueprint') }}: {{ localized(b, 'loc') }}</div>
                         </div>
                     </div>
                 </div>
@@ -133,12 +133,12 @@
                     <button class="btn-undo" @click="sheetItem = null">✕</button>
                 </div>
                 <div v-if="sheetItem.fx && sheetItem.fx.length" class="tt-tags">
-                    <span v-for="tag in sheetItem.fx" :key="tag" class="tt-tag">{{ tag }}</span>
+                    <span v-for="tag in sheetItem.fx" :key="tag" class="tt-tag">{{ effectName(tag) }}</span>
                 </div>
                 <div class="tt-desc">{{ ds(sheetItem) }}</div>
-                <div v-if="sheetItem.unlock" class="tt-meta">🔒 {{ sheetItem.unlock }}</div>
-                <div v-if="sheetItem.note" class="tt-meta">📋 {{ sheetItem.note }}</div>
-                <div v-if="sheetItem.chars && sheetItem.chars.length" class="tt-meta">👤 {{ sheetItem.chars.join(t('listSep')) }}</div>
+                <div v-if="sheetItem.unlock" class="tt-meta">🔒 {{ unlockName(sheetItem) }}</div>
+                <div v-if="sheetItem.note" class="tt-meta">📋 {{ localized(sheetItem, 'note') }}</div>
+                <div v-if="sheetItem.chars && sheetItem.chars.length" class="tt-meta">👤 {{ characterNames(sheetItem) }}</div>
                 <div v-if="sheetItem.req" style="margin-top: 8px;">
                     <div v-for="(recipe, idx) in sheetItem.req" :key="idx" class="tt-ing-row" style="margin-top:4px; padding-top:4px; border:none;">
                          <span v-if="idx > 0" style="color:#555; font-size:0.7rem; margin-right:5px;">{{ t('or') }}</span>
