@@ -20,7 +20,7 @@ bxp/
 ├── .github/workflows/
 │   ├── deploy.yml          # Pages 发布：check-data 守门 → 上传 www/
 │   └── build-apk.yml       # APK 出包：workflow_dispatch 手动触发（见第 2 节）
-├── capacitor.config.json   # appId com.emil007.bxp, webDir www（.json 而非 .ts，免 typescript）
+├── capacitor.config.json   # appId / appName / webDir 的唯一来源（见第 8 节），.json 而非 .ts 免 typescript
 └── package.json            # 依赖仅 Capacitor 三件套；scripts 仅剩 check
 ```
 
@@ -105,9 +105,18 @@ debug 包带 debug 证书，不能上商店。正式化需要：本机或 CI 生
 校验项与 FAIL/WARN 语义以脚本头部注释和实时输出为准，不在本文档复制。
 APK 侧的进包校验已固化进 `build-apk.yml` 的 Verify 步骤（见第 3 节）。
 
+两条一次性手工步骤**已完成**（2026-11-30 实测），记录如下以免重复排查：
+
+1. **Pages Source 已切**：Settings → Pages → Build and deployment → Source = `GitHub Actions`。
+   切之前 `deploy.yml` 在 `actions/configure-pages@v5` 这步红，报错正文是
+   `Get Pages site failed. Please verify that the repository has Pages enabled and configured
+   to build using GitHub Actions`；切完 Re-run 同一个 run 即转绿。
+   注意：`configure-pages` 的 `enablement` 参数能自动开启 Pages，但它要求传入
+   `GITHUB_TOKEN` 之外的 token，本仓库工作流用默认 token，所以这条路不可用——只能 UI 点。
+2. **CI 出包已跑通**：`build-apk` 手动触发一次成功，产物 artifact `bxp-debug-apk`。
+   版本口径、体积等一律以 CI 实时输出为准，不写进本文档。
+
 仍待你亲手做的：
 
-1. **切 Pages Source**（一次性）：Settings → Pages → Build and deployment → Source 选
-   `GitHub Actions`，否则 `deploy.yml` 不生效（站点 404）。
-2. **首次跑通 CI 出包**：push 后手动触发 `build-apk`，按第 4 节清单真机验一次
-   （历次验证都是静态/产物级的，尚无真机记录）。
+- **真机验证**：按第 4 节清单装一次（历次验证都是静态/产物级的，尚无真机记录）。
+  日常更新：改 `www/` 后 push `main` 会自动发站点；APK 需手动 Run workflow。
