@@ -3,6 +3,19 @@
     // the packaged app (whose own origin is the local WebView) still opens for others.
     const SHARE_BASE_URL = 'https://xxxmoneycatxxx.github.io/bxp/';
 
+    // Content-pack (DLC) visibility is a display preference, so it gets its own key --
+    // the save blob under 'ballxpit_vue_v1' must keep its shape (same reasoning as the
+    // LANG_KEY pattern in i18n.js). Hidden by default: a base-game player has no use for
+    // entries they cannot obtain, and a wrong-but-plausible recipe is worse than none.
+    const DLC_KEY = 'bxp_dlc';
+    function detectDlc() {
+        try { return localStorage.getItem(DLC_KEY) === '1'; } catch (e) { /* storage blocked (private mode / WebView) */ }
+        return false;
+    }
+    function storeDlc(on) {
+        try { localStorage.setItem(DLC_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+    }
+
     // Fallback: any missing icon renders as a generated initials tile instead of a broken image
     document.addEventListener('error', (e) => {
         const img = e.target;
@@ -25,6 +38,7 @@
                 showChars: false, modalTab: 'chars',
                 infoMode: false, sheetItem: null,
                 locale: detectLang(),
+                showDlc: detectDlc(),
                 toasts: [], redoStack: [],
                 myWeapons: [null, null, null, null],
                 myPassives: [{data:null, locked:false}, {data:null, locked:false}, {data:null, locked:false}, {data:null, locked:false}],
@@ -39,6 +53,7 @@
         },
         mounted() {
             if (!this.loadFromHash()) this.loadState();
+            this.revealDlcIfNeeded();
             this.applyLocale();
             window.addEventListener('mousemove', this.updateMousePos);
             window.addEventListener('mouseup', this.onDragEnd);
@@ -53,25 +68,36 @@
             locale() { this.applyLocale(); }
         },
         computed: {
+            // --- CONTENT-PACK (DLC) VISIBILITY ---
+            // The header toggle only appears once data.js actually marks something, so
+            // shipping the mechanism without DLC entries leaves the UI untouched.
+            hasDlcContent() {
+                const lists = [this.baseBalls, this.basePassives, this.evoBalls, this.evoPassives, this.characters, this.buildings, this.trophies];
+                return lists.some((list) => list.some((i) => i.dlc));
+            },
+            visibleCharacters() { return this.visible(this.characters); },
+            visibleBuildings() { return this.visible(this.buildings); },
+            visibleTrophies() { return this.visible(this.trophies); },
+
             // Filter Left Selection: Balls
             filteredBalls() {
-                if(!this.searchQuery) return this.baseBalls;
+                if(!this.searchQuery) return this.visible(this.baseBalls);
                 const q = this.searchQuery.toLowerCase();
-                return this.baseBalls.filter(i => this.matchesQuery(i, q));
+                return this.visible(this.baseBalls).filter(i => this.matchesQuery(i, q));
             },
             // Filter Left Selection: Passives
             filteredPassives() {
-                if(!this.searchQuery) return this.basePassives;
+                if(!this.searchQuery) return this.visible(this.basePassives);
                 const q = this.searchQuery.toLowerCase();
-                return this.basePassives.filter(i => this.matchesQuery(i, q));
+                return this.visible(this.basePassives).filter(i => this.matchesQuery(i, q));
             },
 
             // --- LIBRARY LOGIC START ---
             // Filter Library (Targets) Balls based on Search
             filteredLibraryBalls() {
                 const q = this.searchQuery.toLowerCase();
-                if(!q) return this.evoBalls;
-                return this.evoBalls.filter(i => this.matchesQuery(i, q));
+                if(!q) return this.visible(this.evoBalls);
+                return this.visible(this.evoBalls).filter(i => this.matchesQuery(i, q));
             },
             
             // Split Library Balls into exactly 2 arrays for layout
@@ -84,8 +110,8 @@
             // Filter Library (Targets) Passives
             filteredLibraryPassives() {
                 const q = this.searchQuery.toLowerCase();
-                if(!q) return this.evoPassives;
-                return this.evoPassives.filter(i => this.matchesQuery(i, q));
+                if(!q) return this.visible(this.evoPassives);
+                return this.visible(this.evoPassives).filter(i => this.matchesQuery(i, q));
             },
             // --- LIBRARY LOGIC END ---
 
@@ -97,7 +123,7 @@
                 const fullW = [...simW], fullP = [...simP];
 
                 let results = [];
-                const allEvos = [...this.evoBalls.map(x=>({...x, type:'ball'})), ...this.evoPassives.map(x=>({...x, type:'passive'}))];
+                const allEvos = [...this.visible(this.evoBalls).map(x=>({...x, type:'ball'})), ...this.visible(this.evoPassives).map(x=>({...x, type:'passive'}))];
 
                 const targets = allEvos.filter(e => this.targetedIds.includes(e.id));
                 const others = allEvos.filter(e => !this.targetedIds.includes(e.id));
@@ -261,6 +287,28 @@
             }
         },
         methods: {
+            // --- content-pack helpers ---
+            // Display-layer filter: never apply it to the source arrays themselves, since
+            // findItem() / the saved inventory / shared links must keep resolving DLC ids.
+            visible(list) {
+                return this.showDlc ? list : list.filter(i => !i.dlc);
+            },
+            toggleDlc() {
+                this.showDlc = !this.showDlc;
+                storeDlc(this.showDlc);
+            },
+            // A build that already contains DLC entries belongs to someone who owns the
+            // pack: show them instead of rendering blank slots. Session-only on purpose --
+            // it must not overwrite the preference of a base-game visitor opening a link.
+            revealDlcIfNeeded() {
+                if(this.showDlc) return;
+                const ids = [
+                    ...this.myWeapons.filter(Boolean).map(w => w.id),
+                    ...this.myPassives.filter(p => p.data).map(p => p.data.id),
+                    ...this.targetedIds
+                ];
+                if(ids.some(id => this.findItem(id).dlc)) this.showDlc = true;
+            },
             // --- i18n helpers (dictionary lives in i18n.js, item names in data.js) ---
             t(key) {
                 const block = I18N[this.locale] || I18N.en;
@@ -327,7 +375,7 @@
             },
             // All evolutions that use this item as an ingredient
             usedIn(id) {
-                return [...evoBalls, ...evoPassives].filter(e => e.req.some(r => r.includes(id)));
+                return this.visible([...evoBalls, ...evoPassives]).filter(e => e.req.some(r => r.includes(id)));
             },
             isInInventory(id) {
                 return this.myWeapons.some(w => w && !w.fused && w.id === id) || 

@@ -5,6 +5,20 @@
    After editing anything here, bump VERSION in sw.js so PWA users drop the old shell. */
 // --- DATA DEFINITION ---
 // Synced with the latest wiki export (incl. Time ball & 2026 evolutions)
+//
+// Content-pack convention: any entry that ships with a paid expansion carries
+//   dlc: '<pack name>'
+// where the pack name must be listed in dlcPacks below. app.js hides those entries
+// behind the header toggle (they are useless to a base-game run) and marks the ones
+// it does show. Two rules the gate enforces, because breaking either is silent:
+//   - a base-game entry must not list a DLC entry in its req: (the recipe would point
+//     at an ingredient the player cannot see while the toggle is off),
+//   - the master arrays are never filtered anywhere in the app: inventory slots, share
+//     links and tooltips resolve ids through findItem(), which must keep seeing DLC ids.
+// Pack names here are display strings for both locales, so they stay untranslated
+// (the Chinese label of the toggle lives in i18n.js, not here).
+const dlcPacks = [];
+
 const baseBalls = [
     { id: 'Bleed', zh: '放血', descZh: '施加2层流血。每层流血将使敌人在受到弹珠攻击时额外承受1点伤害（最高8层）', img: 'Bleed.png', fx: ['Bleed'], chars: ['The Warrior', 'The False Messiah'], desc: "Inflicts 2 stacks of bleed. Bleeding enemies receive 1 damage per stack when hit by a ball (max 8 stacks)." },
     { id: 'Brood Mother', zh: '育母', descZh: '每次命中敌人时有25%几率产下一颗迷你弹珠。', img: 'Brood_Mother.png', fx: ['Baby Balls'], chars: ['The Cohabitants'], desc: "Has a 25% chance of birthing a baby ball each time it hits an enemy." },
@@ -243,4 +257,4 @@ const trophies = [
 ];
 
 // Explicit globals: keeps working regardless of classic-script lexical-scope subtleties.
-Object.assign(window, { baseBalls, evoBalls, basePassives, evoPassives, characters, buildings, trophies });
+Object.assign(window, { dlcPacks, baseBalls, evoBalls, basePassives, evoPassives, characters, buildings, trophies });

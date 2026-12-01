@@ -95,6 +95,9 @@
         .item-btn.active img { opacity: 0.4; filter: grayscale(100%); }
         .count-badge { position: absolute; bottom: 0px; right: 0px; background: var(--accent-blue); color: #000; font-size: 0.6rem; font-weight: 900; padding: 0px 3px; border-radius: 2px; pointer-events: none; line-height: 1; opacity: 0.9; }
 
+        /* Paid-expansion corner flag on item tiles (see the dlc contract in data.js) */
+        .dlc-flag { position: absolute; top: 0px; left: 0px; background: #436; color: #e2cfff; font-size: 0.5rem; font-weight: 900; padding: 1px 3px; border-radius: 0 0 4px 0; pointer-events: none; line-height: 1.2; text-transform: uppercase; opacity: 0.95; }
+
         /* --- MIDDLE: INVENTORY --- */
         .inv-group { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
         .inv-header { display: flex; align-items: center; gap: 10px; width: 100%; justify-content: center; margin-bottom: 4px; }
@@ -150,6 +153,7 @@
         .req-chip.sub { height: 24px; padding: 1px 6px; font-size: 0.7rem; }
         .status-badge { font-size: 0.6rem; font-weight: bold; border-radius: 3px; padding: 2px 4px; text-transform: uppercase; margin-left: auto; }
         .badge-target { background: var(--accent-blue); color: #000; }
+        .badge-dlc { background: #436; color: #e2cfff; }
         
         /* --- LIBRARY --- */
         .target-library { height: clamp(140px, 28vh, 300px); background: #0e0e10; border-top: 2px solid var(--border-main); padding: 4px; display: flex; flex-direction: column; }
@@ -161,7 +165,7 @@
         .lib-row-centered { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; width: 100%; }
         .lib-separator { width: 80%; height: 1px; background: #222; margin: 2px auto; flex-shrink: 0; }
         
-        .lib-icon { width: clamp(22px, 2.4vw, 36px); height: clamp(22px, 2.4vw, 36px); border: 1px solid #222; background: #050505; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 4px; opacity: 0.7; transition: all 0.2s; flex: 0 0 auto; }
+        .lib-icon { width: clamp(22px, 2.4vw, 36px); height: clamp(22px, 2.4vw, 36px); border: 1px solid #222; background: #050505; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 4px; opacity: 0.7; transition: all 0.2s; flex: 0 0 auto; position: relative; overflow: hidden; }
         .lib-icon img { width: 85%; height: 85%; object-fit: contain; }
         .lib-icon:hover { opacity: 1; transform: translateY(-3px) scale(1.1); background: #151515; z-index: 5; border-color: #555; }
         .lib-icon.is-target { border-color: var(--accent-blue); background: #001a2a; opacity: 1; box-shadow: 0 0 5px var(--accent-blue); }
@@ -189,6 +193,8 @@
         .btn-chars { background: #1a1a2a; color: #cbe0ff; border: 1px solid #345; }
         .btn-share { background: #0a2a1a; color: #aefcbd; border: 1px solid #263; }
         .btn-lang { background: #201828; color: #e2cfff; border: 1px solid #436; }
+        .btn-dlc { background: #201828; color: #9a86c4; border: 1px dashed #436; }
+        .btn-dlc.active { color: #e2cfff; border-style: solid; box-shadow: 0 0 8px rgba(160, 120, 255, 0.35); }
         .btn-info { display: none; background: #1a1a20; color: #aaa; border: 1px solid #334; padding: 6px 8px; }
         .btn-info.active { background: #0a2a3a; color: #bdf; border-color: var(--accent-blue); box-shadow: 0 0 8px rgba(77, 179, 255, 0.4); }
         .modal-tabs { display: flex; gap: 6px; }

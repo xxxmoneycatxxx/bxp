@@ -4,7 +4,9 @@
     "private": true,
     "description": "Capacitor packaging for the Ball x Pit Evolution Helper (fully offline Android APK, built in CI).",
     "scripts": {
-        "check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-data.ps1"
+        "check": "npm run check:data && npm run check:logic",
+        "check:data": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-data.ps1",
+        "check:logic": "node scripts/check-logic.js"
     },
     "dependencies": {
         "@capacitor/android": "^8.6.3",

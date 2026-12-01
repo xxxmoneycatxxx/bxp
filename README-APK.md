@@ -12,16 +12,18 @@ bxp/
 │   ├── index.html          #   纯模板（HTML 结构）
 │   ├── app.css             #   全部样式
 │   ├── app.js              #   Vue 应用逻辑（含 SHARE_BASE_URL、存档 key、SW 注册守卫）
-│   ├── data.js             #   游戏数据（7 个数组，img 引用数 npm run check 现查）
+│   ├── data.js             #   游戏数据（条目数组 + dlcPacks 注册表，img 引用数 npm run check 现查）
 │   ├── vue.global.prod.js  #   本地 Vue（无 CDN 依赖）
 │   ├── sw.js               #   PWA 缓存（SHELL 列表须含全部首屏静态文件）
 │   ├── manifest.json / favicon.ico / images/
-├── scripts/check-data.ps1  # 数据/资产一致性守门（deploy.yml 发布前调用）
+├── scripts/
+│   ├── check-data.ps1      # 数据/资产一致性守门
+│   └── check-logic.js      # 显示层逻辑守门（vm 里跑 app.js 的 computed/methods，零依赖）
 ├── .github/workflows/
-│   ├── deploy.yml          # Pages 发布：check-data 守门 → 上传 www/
+│   ├── deploy.yml          # Pages 发布：两道守门 → 上传 www/
 │   └── build-apk.yml       # APK 出包：workflow_dispatch 手动触发（见第 2 节）
 ├── capacitor.config.json   # appId / appName / webDir 的唯一来源（见第 8 节），.json 而非 .ts 免 typescript
-└── package.json            # Capacitor 三件套 + Android 图标生成器；scripts 仅剩 check
+└── package.json            # Capacitor 三件套 + Android 图标生成器；scripts 只有守门（`check` 串起两道）
 ```
 
 - 为什么 CI 出包：本机 Windows 上那三类坑——Capacitor 8 写死 `JavaVersion.VERSION_21` 的 JDK
@@ -103,8 +105,9 @@ debug 包带 debug 证书，不能上商店。正式化需要：本机或 CI 生
 | 样式 / 逻辑 | `www/app.css` / `www/app.js` | `index.html` 不得重现内联 `<style>` 或无 src 内联 `<script>` |
 | 存档 | `www/app.js` 里的 localStorage key `ballxpit_vue_v1` | 改 key 等于让所有老用户丢档 |
 
-守门：`npm run check`（= `scripts/check-data.ps1`，`deploy.yml` 发布前也跑它）。
-校验项与 FAIL/WARN 语义以脚本头部注释和实时输出为准，不在本文档复制。
+守门：`npm run check`，它串起两道——`scripts/check-data.ps1`（数据/资产）与
+`scripts/check-logic.js`（显示层逻辑，无需浏览器）。`deploy.yml` 发布前两道都跑，
+口径与本机一致。校验项与 FAIL/WARN 语义以脚本头部注释和实时输出为准，不在本文档复制。
 APK 侧的进包校验已固化进 `build-apk.yml` 的 Verify 步骤（见第 3 节）。
 
 两条一次性手工步骤**已完成**（2026-11-30 实测），记录如下以免重复排查：

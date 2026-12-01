@@ -27,10 +27,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 与本机同版本的 Node，两道守门都靠它（check-logic.js 零依赖，不装 node_modules）
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       # 数据/资产一致性守门：缺图或重复 id 直接让部署失败
       - name: Check item data against image assets
         shell: pwsh
         run: ./scripts/check-data.ps1
+
+      # 显示层逻辑守门：在 vm 里直接跑 www/app.js 的 computed / methods（无需浏览器）
+      - name: Check display-layer logic
+        run: node scripts/check-logic.js
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

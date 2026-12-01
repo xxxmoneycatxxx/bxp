@@ -37,6 +37,7 @@
                 <span v-for="tag in hoveredItem.fx" :key="tag" class="tt-tag">{{ effectName(tag) }}</span>
             </div>
             <div class="tt-desc">{{ ds(hoveredItem) }}</div>
+            <div v-if="hoveredItem.dlc" class="tt-meta">🎮 {{ t('dlcPack') }}: {{ hoveredItem.dlc }}</div>
             <div v-if="hoveredItem.unlock" class="tt-meta">🔒 {{ unlockName(hoveredItem) }}</div>
             <div v-if="hoveredItem.note" class="tt-meta">📋 {{ localized(hoveredItem, 'note') }}</div>
             <div v-if="hoveredItem.chars && hoveredItem.chars.length" class="tt-meta">👤 {{ characterNames(hoveredItem) }}</div>
@@ -65,6 +66,7 @@
         <div class="header-controls">
             <button class="btn-info" :class="{active: infoMode}" @click="infoMode = !infoMode" :title="t('infoTip')">ℹ️</button>
             <button class="btn-chars" @click="showChars = true">{{ t('gameInfo') }}</button>
+            <button v-if="hasDlcContent" class="btn-dlc" :class="{active: showDlc}" @click="toggleDlc" :title="t('dlcTip')">{{ t('dlcBtn') }}</button>
             <button class="btn-share" @click="shareBuild" :title="t('shareTip')">{{ t('share') }}</button>
             <button class="btn-lang" @click="toggleLang">{{ t('langBtn') }}</button>
             <button class="btn-undo" :disabled="historyStack.length === 0" @click="undo">{{ t('undo') }}</button>
@@ -84,7 +86,7 @@
                     <button class="btn-undo" @click="showChars = false">{{ t('close') }}</button>
                 </div>
                 <div v-if="modalTab === 'chars'" class="char-grid">
-                    <div v-for="c in characters" :key="c.name" class="char-card">
+                    <div v-for="c in visibleCharacters" :key="c.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + c.img" loading="lazy">
                         <div class="char-info">
                             <div class="char-name">{{ nm(c) }}</div>
@@ -103,7 +105,7 @@
                 </div>
                 <div v-else class="char-grid">
                     <div class="build-note">{{ t('buildNote') }}</div>
-                    <div v-for="b in buildings" :key="b.name" class="char-card">
+                    <div v-for="b in visibleBuildings" :key="b.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + b.img" loading="lazy">
                         <div class="char-info">
                             <div class="char-name">{{ nm(b) }}</div>
@@ -112,7 +114,7 @@
                         </div>
                     </div>
                     <div class="build-note">{{ t('trophyNote') }}</div>
-                    <div v-for="b in trophies" :key="b.name" class="char-card">
+                    <div v-for="b in visibleTrophies" :key="b.name" class="char-card">
                         <img class="char-portrait" :src="'images/' + b.img" loading="lazy">
                         <div class="char-info">
                             <div class="char-name">{{ nm(b) }}</div>
@@ -136,6 +138,7 @@
                     <span v-for="tag in sheetItem.fx" :key="tag" class="tt-tag">{{ effectName(tag) }}</span>
                 </div>
                 <div class="tt-desc">{{ ds(sheetItem) }}</div>
+                <div v-if="sheetItem.dlc" class="tt-meta">🎮 {{ t('dlcPack') }}: {{ sheetItem.dlc }}</div>
                 <div v-if="sheetItem.unlock" class="tt-meta">🔒 {{ unlockName(sheetItem) }}</div>
                 <div v-if="sheetItem.note" class="tt-meta">📋 {{ localized(sheetItem, 'note') }}</div>
                 <div v-if="sheetItem.chars && sheetItem.chars.length" class="tt-meta">👤 {{ characterNames(sheetItem) }}</div>
@@ -173,6 +176,7 @@
                              @click="addItem('ball', item.id)"
                              @mouseenter="setHover(item)" @mouseleave="clearHover">
                             <img :src="'images/' + item.img">
+                            <div v-if="item.dlc" class="dlc-flag">{{ t('dlcBtn') }}</div>
                             <div v-if="getNeededCount(item.id) > 1" class="count-badge">x{{ getNeededCount(item.id) }}</div>
                         </div>
                     </div>
@@ -188,6 +192,7 @@
                              @click="addItem('passive', item.id)"
                              @mouseenter="setHover(item)" @mouseleave="clearHover">
                             <img :src="'images/' + item.img">
+                            <div v-if="item.dlc" class="dlc-flag">{{ t('dlcBtn') }}</div>
                             <div v-if="getNeededCount(item.id) > 1" class="count-badge">x{{ getNeededCount(item.id) }}</div>
                         </div>
                     </div>
@@ -302,6 +307,7 @@
                                     <span v-if="s.conflict" style="color:var(--warning); margin-right:5px;">⚠️</span>
                                     {{ nm(s.evo) }}
                                     <div v-if="s.target" class="status-badge badge-target">{{ t('badgeTarget') }}</div>
+                                    <div v-if="s.evo.dlc" class="status-badge badge-dlc">{{ t('dlcBtn') }}</div>
                                 </div>
                                 <div class="evo-reqs">
                                     <div v-for="(recipe, rIdx) in s.displayRecipes" :key="rIdx" class="req-row">
@@ -358,6 +364,7 @@
                                  @click="toggleTarget(item.id)"
                                  @mouseenter="setHover(item)" @mouseleave="clearHover">
                                 <img :src="'images/' + item.img">
+                                <div v-if="item.dlc" class="dlc-flag">{{ t('dlcBtn') }}</div>
                             </div>
                         </div>
                     </div>
@@ -371,6 +378,7 @@
                              @click="toggleTarget(item.id)"
                              @mouseenter="setHover(item)" @mouseleave="clearHover">
                             <img :src="'images/' + item.img">
+                            <div v-if="item.dlc" class="dlc-flag">{{ t('dlcBtn') }}</div>
                         </div>
                     </div>
 

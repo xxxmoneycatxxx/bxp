@@ -12,10 +12,13 @@
 #   [FAIL] 每个 img: '...' 都能在 images/ 找到文件
 #   [FAIL] 物品 id 不重复
 #   [FAIL] 演化配方 req: [['A','B']] 里的每个原料 id 都真实存在（写错会导致静默无法演化）
+#   [FAIL] 条目的 dlc: 标记用了未登记进 dlcPacks 的扩展包名，或写了空值
+#   [FAIL] 本体条目（无 dlc 标记）的配方引用了扩展包条目（隐藏 DLC 时会变成指向隐形原料的死配方）
 #   [FAIL] manifest.json 声明的图标文件不存在
 #   [WARN] images/ 里从未被引用的图片（孤儿资产）
 #   [WARN] chars: ['The Warrior'] 里引用了不存在的角色名
 #   [WARN] 两个物品共用同一个 zh 中文名
+#   [WARN] dlcPacks 里登记了却没有任何条目使用的扩展包
 #
 # 用法：powershell -NoProfile -File scripts\check-data.ps1 [-WebDir <path>]
 # 退出码：0 = 通过（可能含 WARN），1 = 有不一致
@@ -44,7 +47,7 @@ $files = (Get-ChildItem $imgDir -File).Name
 $fail = 0
 $warn = 0
 $zhDescCount = 0
-$names = 'baseBalls', 'evoBalls', 'basePassives', 'evoPassives', 'characters', 'buildings', 'trophies'
+$names = 'dlcPacks', 'baseBalls', 'evoBalls', 'basePassives', 'evoPassives', 'characters', 'buildings', 'trophies'
 
 # 0) 拆分后的跨文件契约
 if ($data -eq '') {
@@ -332,9 +335,59 @@ foreach ($stage in ($stageValues | Sort-Object -Unique)) {
     if ($stages['zh'][$stage] -notmatch '[\u4e00-\u9fff]') { Write-Host "[FAIL] 关卡 $stage 没有中文" -ForegroundColor Red; $fail++ }
 }
 
+# 9) 扩展包（DLC）标记契约：dlc 只能是 dlcPacks 里登记过的包名，且隐藏时不会留下隐形配方
+if ($data -notmatch "const dlcPacks\s*=\s*\[") {
+    Write-Host '[FAIL] data.js 缺 dlcPacks 声明（扩展包标记的白名单，没数据也得留空数组）' -ForegroundColor Red
+    $fail++
+}
+$packBlock = [regex]::Match($data, "(?s)const dlcPacks\s*=\s*\[(.*?)\]").Groups[1].Value
+$packNames = @(if ($packBlock) { [regex]::Matches($packBlock, "'([^']+)'") | ForEach-Object { $_.Groups[1].Value } })
+$dlcEntries = @{}
+$dlcMarked = 0
+$packHits = @{}
+foreach ($line in ($data -split "`n")) {
+    $entryMatch = [regex]::Match($line, "^\s*\{\s*(?:id|name):\s*(?:`"([^`"]+)`"|'([^']+)')")
+    if (-not $entryMatch.Success) { continue }
+    $entry = if ($entryMatch.Groups[1].Success) { $entryMatch.Groups[1].Value } else { $entryMatch.Groups[2].Value }
+    if ($line -notmatch "\bdlc:\s*'([^']*)'") { continue }
+    $pack = $Matches[1]
+    $dlcMarked++
+    $dlcEntries[$entry] = $true
+    if ($pack -eq '') {
+        Write-Host "[FAIL] 条目 $entry 的 dlc 是空值（要标包名，不标就删字段）" -ForegroundColor Red
+        $fail++
+    } else {
+        $packHits[$pack] = 1 + [int]$packHits[$pack]
+        if ($packNames -notcontains $pack) {
+            Write-Host "[FAIL] 条目 $entry 标了未登记的扩展包 '$pack'（先加进 data.js 的 dlcPacks）" -ForegroundColor Red
+            $fail++
+        }
+    }
+}
+foreach ($p in $packNames) {
+    if (-not $packHits.ContainsKey($p)) {
+        Write-Host "[WARN] 扩展包 $p 登记在 dlcPacks 里但没有任何条目使用" -ForegroundColor Yellow
+        $warn++
+    }
+}
+# 本体条目的配方若引用扩展包条目，默认隐藏时玩家会看到一个缺料却永远买不到原料的目标
+foreach ($line in ($data -split "`n")) {
+    $entryMatch = [regex]::Match($line, "^\s*\{\s*(?:id|name):\s*(?:`"([^`"]+)`"|'([^']+)')")
+    if (-not $entryMatch.Success) { continue }
+    $entry = if ($entryMatch.Groups[1].Success) { $entryMatch.Groups[1].Value } else { $entryMatch.Groups[2].Value }
+    if ($line -match "\bdlc:\s*'") { continue }
+    if ($line -notmatch "req:\s*(\[\[.*?\]\])") { continue }
+    foreach ($mm in [regex]::Matches($Matches[1], "'([^']+)'")) {
+        if ($dlcEntries.ContainsKey($mm.Groups[1].Value)) {
+            Write-Host "[FAIL] 本体条目 $entry 的配方引用了扩展包原料 $($mm.Groups[1].Value)（该条目也必须标 dlc）" -ForegroundColor Red
+            $fail++
+        }
+    }
+}
+
 Write-Host ''
-Write-Host ('汇总: 引用图片 {0} / 磁盘 {1} / 物品 id {2} / 中文名 {7} / 中文描述 {9} / i18n 键 {3} / index {4} 行 / data {5} 行 / FAIL {6} / WARN {8}' -f `
-        $refs.Count, $files.Count, $ids.Count, $localeKeys['en'].Count, ($html -split "`n").Count, ($data -split "`n").Count, $fail, $zhCount, $warn, $zhDescCount)
+Write-Host ('汇总: 引用图片 {0} / 磁盘 {1} / 物品 id {2} / 中文名 {7} / 中文描述 {9} / i18n 键 {3} / 扩展包 {10} / DLC 条目 {11} / index {4} 行 / data {5} 行 / FAIL {6} / WARN {8}' -f `
+        $refs.Count, $files.Count, $ids.Count, $localeKeys['en'].Count, ($html -split "`n").Count, ($data -split "`n").Count, $fail, $zhCount, $warn, $zhDescCount, $packNames.Count, $dlcMarked)
 if ($fail -gt 0) { Write-Host '校验未通过' -ForegroundColor Red; exit 1 }
 Write-Host '校验通过' -ForegroundColor Green
 exit 0

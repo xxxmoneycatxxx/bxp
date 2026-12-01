@@ -18,6 +18,9 @@ const I18N = {
         redo: 'Redo',
         reset: 'Reset',
         langBtn: '中文',
+        dlcBtn: 'DLC',
+        dlcTip: 'Show items from the paid expansion (hidden by default)',
+        dlcPack: 'Content pack',
 
         // --- game info modal ---
         tabChars: 'Characters',
@@ -106,6 +109,9 @@ const I18N = {
         redo: '重做',
         reset: '重置',
         langBtn: 'EN',
+        dlcBtn: '扩展包',
+        dlcTip: '显示付费扩展包内容（默认隐藏）',
+        dlcPack: '所属扩展包',
 
         // --- game info modal ---
         tabChars: '角色',
